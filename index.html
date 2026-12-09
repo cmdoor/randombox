@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Lingo - 매일 레벨별 3개국어 단어장 & 퀴즈</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR/JP/SC for crisp multilingual rendering -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif;
+      background-color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .clickable-word {
+      cursor: pointer;
+      border-bottom: 1.5px dashed #94a3b8;
+      transition: all 0.15s ease;
+      border-radius: 4px;
+      padding: 1px 3px;
+      display: inline-block;
+    }
+    .clickable-word:hover, .clickable-word:active {
+      background-color: #e0e7ff;
+      color: #4338ca;
+      border-bottom-color: #4338ca;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (Positioned above mobile bottom bar) -->
+  <div id="toast-container" class="fixed bottom-20 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header (Compact on Mobile) -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200 shrink-0">
+          <i class="fa-solid fa-language text-base sm:text-xl"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight truncate">Daily Lingo 30</h1>
+            <span id="sync-status-badge" class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-slate-100 text-slate-500 shrink-0">
+              <i class="fa-solid fa-cloud-arrow-up text-[9px] sm:text-[10px]"></i>
+              <span>연결 중...</span>
+            </span>
+          </div>
+          <p class="hidden sm:block text-xs text-slate-500">매일 아침 8시 초·중·고급 영·일·중 누적 학습 (자동 동기화)</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Level Switcher (Desktop) + Accumulate Button -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Difficulty Level Segmented Control (Desktop) -->
+        <div class="hidden md:inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="난이도 선택">
+          <button type="button" onclick="switchLevel('beginner')" id="level-beginner" class="level-btn px-3 py-1.5 rounded-lg text-sm font-bold transition bg-emerald-600 text-white shadow-xs">
+            초급
+          </button>
+          <button type="button" onclick="switchLevel('intermediate')" id="level-intermediate" class="level-btn px-3 py-1.5 rounded-lg text-sm font-bold transition text-slate-600 hover:text-slate-900">
+            중급
+          </button>
+          <button type="button" onclick="switchLevel('advanced')" id="level-advanced" class="level-btn px-3 py-1.5 rounded-lg text-sm font-bold transition text-slate-600 hover:text-slate-900">
+            고급
+          </button>
+        </div>
+
+        <button type="button" onclick="openDictionaryModal('')" class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-sm font-medium transition border border-slate-200">
+          <i class="fa-solid fa-book-open text-indigo-600"></i>
+          <span>어학사전 검색</span>
+        </button>
+
+        <button type="button" onclick="accumulateNextDayBatch()" id="btn-accumulate" class="flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-semibold transition shadow-xs">
+          <i class="fa-solid fa-plus"></i>
+          <span class="hidden sm:inline">다음 Day 단어 누적</span>
+          <span class="sm:hidden">+Day 누적</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Level Bar (Visible only on Mobile/Tablet < md) -->
+    <div class="md:hidden max-w-6xl mx-auto px-3.5 pb-2 flex items-center justify-between gap-2">
+      <div class="grid grid-cols-3 w-full bg-slate-100 p-1 rounded-xl border border-slate-200/80" role="group" aria-label="모바일 난이도 선택">
+        <button type="button" onclick="switchLevel('beginner')" id="m-level-beginner" class="m-level-btn py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow-xs">
+          초급
+        </button>
+        <button type="button" onclick="switchLevel('intermediate')" id="m-level-intermediate" class="m-level-btn py-1.5 rounded-lg text-xs font-bold transition text-slate-600">
+          중급
+        </button>
+        <button type="button" onclick="switchLevel('advanced')" id="m-level-advanced" class="m-level-btn py-1.5 rounded-lg text-xs font-bold transition text-slate-600">
+          고급
+        </button>
+      </div>
+    </div>
+
+    <!-- Language Tabs Bar -->
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 flex items-center justify-between border-t border-slate-100">
+      <nav class="grid grid-cols-3 sm:flex w-full sm:w-auto gap-1 sm:gap-2 py-1.5 sm:py-2" aria-label="Language Tabs">
+        <button type="button" onclick="switchLanguage('en')" id="tab-en" class="lang-tab flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          <span class="text-sm sm:text-base">🇺🇸</span>
+          <span>영어<span class="hidden sm:inline"> (English)</span></span>
+          <span id="badge-en" class="px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs rounded-full bg-indigo-100 text-indigo-700">10</span>
+        </button>
+        <button type="button" onclick="switchLanguage('ja')" id="tab-ja" class="lang-tab flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          <span class="text-sm sm:text-base">🇯🇵</span>
+          <span>일본어<span class="hidden sm:inline"> (日本語)</span></span>
+          <span id="badge-ja" class="px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs rounded-full bg-slate-100 text-slate-600">10</span>
+        </button>
+        <button type="button" onclick="switchLanguage('zh')" id="tab-zh" class="lang-tab flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          <span class="text-sm sm:text-base">🇨🇳</span>
+          <span>중국어<span class="hidden sm:inline"> (中文)</span></span>
+          <span id="badge-zh" class="px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs rounded-full bg-slate-100 text-slate-600">10</span>
+        </button>
+      </nav>
+
+      <!-- Mode Switcher: Study vs Quiz (Desktop only; Mobile uses Bottom Nav) -->
+      <div class="hidden sm:flex items-center bg-slate-100 p-1 rounded-xl my-1.5 shrink-0">
+        <button type="button" onclick="switchMode('study')" id="mode-study" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-indigo-700 shadow-sm">
+          <i class="fa-solid fa-layer-group mr-1.5"></i>단어장
+        </button>
+        <button type="button" onclick="switchMode('quiz')" id="mode-quiz" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+          <i class="fa-solid fa-pen-to-square mr-1.5"></i>단어 시험
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area (Extra bottom padding for mobile nav bar) -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 pt-4 pb-24 sm:py-6">
+
+    <!-- Tip Banner for Interactive Dictionary -->
+    <div class="mb-4 sm:mb-5 bg-gradient-to-r from-indigo-50 via-blue-50 to-sky-50 border border-indigo-100 rounded-2xl p-3 sm:p-3.5 px-3.5 sm:px-4 flex items-center justify-between gap-2 text-xs sm:text-sm text-indigo-900">
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-lightbulb text-xs sm:text-sm"></i>
+        </span>
+        <span class="leading-snug"><strong>학습 팁:</strong> 예문 속 <span class="underline decoration-dashed decoration-indigo-400 font-semibold">단어</span>를 터치하면 뜻과 발음을 바로 검색해요!</span>
+      </div>
+      <div class="hidden sm:flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openAddWordModal()" class="text-indigo-700 hover:text-indigo-900 font-semibold underline text-xs">
+          + 내 단어 직접 등록
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== STUDY VIEW ==================== -->
+    <section id="view-study" class="space-y-4 sm:space-y-5">
+      <!-- Stats & Filter Controls -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4">
+        <!-- Progress Stats -->
+        <div class="flex items-center gap-3 sm:gap-4">
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm sm:text-base shrink-0" id="stat-percent">
+            0%
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900 truncate" id="stat-title">영어 누적 학습 현황</div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              총 <span id="stat-total" class="font-semibold text-slate-700">10</span>개 중
+              <span id="stat-mastered" class="font-semibold text-emerald-600">0</span>개 암기 완료
+            </p>
+          </div>
+        </div>
+
+        <!-- Filters & Search (2-column grid on mobile) -->
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+          <select id="filter-day" onchange="renderWordList()" class="w-full sm:w-auto px-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">전체 일차 보기</option>
+          </select>
+
+          <select id="filter-status" onchange="renderWordList()" class="w-full sm:w-auto px-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">전체 상태</option>
+            <option value="unmastered">미암기 단어만</option>
+            <option value="mastered">암기 완료만</option>
+          </select>
+
+          <div class="relative col-span-2 sm:col-span-1 sm:flex-initial">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="search-word-input" oninput="renderWordList()" placeholder="단어, 뜻 또는 발음 검색..." class="w-full sm:w-48 pl-8 pr-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile-Optimized Data Save & History Reset Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:px-4 sm:py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 text-xs text-slate-500 px-0.5">
+          <i class="fa-solid fa-shield-halved text-indigo-500"></i>
+          <span>단일 백업 파일(daily-lingo-backup.json)에 덮어쓰기 저장됩니다.</span>
+        </div>
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+          <button type="button" onclick="exportStudyData()" id="btn-save-data" class="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200/80 text-xs font-bold transition">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>학습 데이터 저장</span>
+          </button>
+          <button type="button" onclick="openResetModal()" class="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 border border-rose-200/80 text-xs font-bold transition">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>학습 이력 초기화</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Word Cards Grid -->
+      <div id="word-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4"></div>
+    </section>
+
+    <!-- ==================== QUIZ VIEW ==================== -->
+    <section id="view-quiz" class="hidden max-w-2xl mx-auto">
+      <!-- Quiz Setup Card -->
+      <div id="quiz-setup" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-xs space-y-5 sm:space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto text-xl sm:text-2xl">
+            <i class="fa-solid fa-graduation-cap"></i>
+          </div>
+          <h2 id="quiz-lang-title" class="text-lg sm:text-2xl font-bold text-slate-900">🇺🇸 영어 초급 단어 시험</h2>
+          <p class="text-xs sm:text-sm text-slate-500">누적된 단어장에서 무작위로 출제되는 4지선다 퀴즈입니다.</p>
+        </div>
+
+        <div class="space-y-4 text-sm">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1.5">출제 범위</label>
+            <select id="quiz-scope" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 font-medium text-base sm:text-sm">
+              <option value="all">누적된 전체 단어</option>
+              <option value="unmastered">미암기 단어 집중 복습</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1.5">문제 유형</label>
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <label class="cursor-pointer">
+                <input type="radio" name="quiz-type" value="word-to-meaning" checked class="peer hidden" />
+                <div class="p-3 sm:p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-indigo-600 peer-checked:bg-indigo-50/50 text-center text-xs sm:text-sm font-semibold transition">
+                  단어 보고 뜻 맞히기
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="quiz-type" value="meaning-to-word" class="peer hidden" />
+                <div class="p-3 sm:p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-indigo-600 peer-checked:bg-indigo-50/50 text-center text-xs sm:text-sm font-semibold transition">
+                  뜻 보고 단어 맞히기
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1.5">문항 수</label>
+            <select id="quiz-count" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 font-medium text-base sm:text-sm">
+              <option value="5">5문제 (빠른 테스트)</option>
+              <option value="10" selected>10문제 (기본 테스트)</option>
+              <option value="20">20문제 (누적 종합 테스트)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" onclick="startQuiz()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-indigo-200 transition">
+          시험 시작하기
+        </button>
+      </div>
+
+      <!-- Active Quiz Card -->
+      <div id="quiz-active" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-xs space-y-5 sm:space-y-6">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+          <span id="quiz-progress-text">문제 1 / 10</span>
+          <span id="quiz-score-live" class="text-indigo-600">맞힌 개수: 0개</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="quiz-progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 10%"></div>
+        </div>
+
+        <div class="py-5 sm:py-6 text-center space-y-2 bg-slate-50 rounded-2xl border border-slate-100 px-3.5">
+          <p id="quiz-question-hint" class="text-xs font-semibold text-indigo-600">다음 단어의 알맞은 뜻은?</p>
+          <div class="flex items-center justify-center gap-2">
+            <h3 id="quiz-question-text" class="text-2xl sm:text-3xl font-extrabold text-slate-900 break-words">schedule</h3>
+            <button type="button" id="quiz-audio-btn" onclick="speakQuizWord()" class="w-9 h-9 rounded-full bg-white border border-slate-200 text-indigo-600 hover:bg-indigo-50 flex items-center justify-center shadow-xs shrink-0">
+              <i class="fa-solid fa-volume-high text-sm"></i>
+            </button>
+          </div>
+          <p id="quiz-question-sub" class="text-xs sm:text-sm text-slate-500 font-mono break-words">/ˈskedʒ.uːl/ [스케줄]</p>
+        </div>
+
+        <div id="quiz-options" class="space-y-2.5"></div>
+
+        <div id="quiz-feedback" class="hidden p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm font-semibold">
+          <span id="quiz-feedback-msg"></span>
+          <button type="button" onclick="nextQuizQuestion()" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0 hover:bg-slate-800 text-center">
+            다음 문제 <i class="fa-solid fa-arrow-right ml-1"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz Result Card -->
+      <div id="quiz-result" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-xs text-center space-y-5 sm:space-y-6">
+        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center mx-auto text-2xl sm:text-3xl">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <div>
+          <h3 class="text-xl sm:text-2xl font-bold text-slate-900">시험 완료!</h3>
+          <p id="quiz-result-summary" class="text-sm text-slate-600 mt-1">10문제 중 8문제를 맞혔습니다.</p>
+        </div>
+
+        <div class="text-4xl font-extrabold text-indigo-600" id="quiz-final-score">80점</div>
+
+        <!-- Wrong Answers Review -->
+        <div id="quiz-wrong-section" class="hidden text-left bg-rose-50/70 border border-rose-100 rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <h4 class="text-xs sm:text-sm font-bold text-rose-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-exclamation"></i> 오답 노트 (다시 확인해 보세요)
+          </h4>
+          <ul id="quiz-wrong-list" class="space-y-2 text-xs sm:text-sm"></ul>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 pt-2">
+          <button type="button" onclick="resetQuizToSetup()" class="flex-1 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-semibold text-slate-700 text-sm transition">
+            다른 설정으로 재시험
+          </button>
+          <button type="button" onclick="switchMode('study')" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+            단어장으로 돌아가기
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION BAR ==================== -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe shadow-[0_-4px_12px_rgba(15,23,42,0.05)]" aria-label="모바일 하단 메뉴">
+    <div class="grid grid-cols-4 h-16">
+      <button type="button" onclick="switchMode('study')" id="mobile-nav-study" class="flex flex-col items-center justify-center gap-1 text-indigo-600 font-bold text-[11px] transition">
+        <i class="fa-solid fa-layer-group text-lg"></i>
+        <span>단어장</span>
+      </button>
+      <button type="button" onclick="switchMode('quiz')" id="mobile-nav-quiz" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium text-[11px] transition">
+        <i class="fa-solid fa-pen-to-square text-lg"></i>
+        <span>단어 시험</span>
+      </button>
+      <button type="button" onclick="openDictionaryModal('')" class="flex flex-col items-center justify-center gap-1 text-slate-500 active:text-indigo-600 font-medium text-[11px] transition">
+        <i class="fa-solid fa-book-open text-lg"></i>
+        <span>어학사전</span>
+      </button>
+      <button type="button" onclick="openAddWordModal()" class="flex flex-col items-center justify-center gap-1 text-slate-500 active:text-indigo-600 font-medium text-[11px] transition">
+        <i class="fa-solid fa-circle-plus text-lg"></i>
+        <span>단어 추가</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== DICTIONARY MODAL ==================== -->
+  <div id="dictionary-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh] sm:max-h-[85vh] pb-safe">
+      <div class="px-5 py-4 bg-indigo-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-book-bookmark"></i>
+          <h3 class="font-bold text-base">통합 어학사전 검색</h3>
+        </div>
+        <button type="button" onclick="closeDictionaryModal()" class="w-9 h-9 rounded-xl hover:bg-indigo-500 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 border-b border-slate-100 bg-slate-50">
+        <form onsubmit="handleDictionarySearch(event)" class="flex gap-2">
+          <input type="text" id="dict-search-input" placeholder="영어, 일본어, 중국어 또는 한국어 입력..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shrink-0">
+            검색
+          </button>
+        </form>
+        <div class="flex flex-wrap items-center gap-2 mt-2.5 text-xs text-slate-500">
+          <span>추천:</span>
+          <button type="button" onclick="searchInDictionary('breakfast')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-indigo-600 font-medium">breakfast</button>
+          <button type="button" onclick="searchInDictionary('食べる')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-indigo-600 font-medium">食べる</button>
+          <button type="button" onclick="searchInDictionary('咖啡')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-indigo-600 font-medium">咖啡</button>
+        </div>
+      </div>
+
+      <div id="dict-result-body" class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-sm">
+        <div class="text-center text-slate-400 py-8">
+          <i class="fa-solid fa-magnifying-glass text-3xl mb-2 block text-slate-300"></i>
+          <p>단어를 입력하거나 예문 속 단어를 터치해 보세요.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD CUSTOM WORD MODAL ==================== -->
+  <div id="add-word-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col pb-safe">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-base text-slate-900">새 단어 직접 추가하기</h3>
+        <button type="button" onclick="closeAddWordModal()" class="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddCustomWord(event)" class="p-5 space-y-3.5 text-sm overflow-y-auto">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">난이도 선택</label>
+            <select id="custom-level" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-base sm:text-sm">
+              <option value="beginner">초급 (Beginner)</option>
+              <option value="intermediate">중급 (Intermediate)</option>
+              <option value="advanced">고급 (Advanced)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">언어 선택</label>
+            <select id="custom-lang" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-base sm:text-sm">
+              <option value="en">🇺🇸 영어</option>
+              <option value="ja">🇯🇵 일본어</option>
+              <option value="zh">🇨🇳 중국어</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">단어 *</label>
+          <input type="text" id="custom-word" required placeholder="예: library / 図書館 / 图书馆" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">발음 기호 / 병음 *</label>
+          <input type="text" id="custom-pron" required placeholder="예: /ˈlaɪ.brer.i/ [라이브러리]" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">한국어 뜻 *</label>
+          <input type="text" id="custom-meaning" required placeholder="예: 도서관" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">예문 (선택)</label>
+          <input type="text" id="custom-example" placeholder="예: I study at the library." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">예문 한글 발음 (선택)</label>
+          <input type="text" id="custom-example-pron" placeholder="예: [아이 스터디 앳 더 라이브러리]" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">예문 해석 (선택)</label>
+          <input type="text" id="custom-example-ko" placeholder="예: 나는 도서관에서 공부한다." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm" />
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeAddWordModal()" class="flex-1 py-3 rounded-xl border border-slate-200 font-semibold text-slate-600 hover:bg-slate-50">취소</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">단어장에 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== RESET HISTORY MODAL (MOBILE BOTTOM SHEET) ==================== -->
+  <div id="reset-history-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden pb-safe">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2 text-rose-600">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <h3 class="font-bold text-base text-slate-900">학습 이력 초기화</h3>
+        </div>
+        <button type="button" onclick="closeResetModal()" class="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 text-sm">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          초기화할 범위를 선택해 주세요. 필요한 경우 먼저 <strong>학습 데이터 저장</strong> 버튼으로 백업 파일을 받아두시는 것을 권장합니다.
+        </p>
+
+        <button type="button" onclick="executeResetHistory('mastery')" class="w-full text-left p-3.5 rounded-2xl border border-amber-200 bg-amber-50/60 hover:bg-amber-50 active:scale-[0.99] transition space-y-1">
+          <div class="font-bold text-amber-900 flex items-center justify-between">
+            <span>1. 암기 완료 체크만 초기화</span>
+            <i class="fa-solid fa-chevron-right text-xs text-amber-500"></i>
+          </div>
+          <p class="text-xs text-amber-700/90">누적한 Day 단어와 직접 추가한 단어는 유지하고, 모든 단어를 '미암기' 상태로 되돌립니다.</p>
+        </button>
+
+        <button type="button" onclick="executeResetHistory('all')" class="w-full text-left p-3.5 rounded-2xl border border-rose-200 bg-rose-50/60 hover:bg-rose-50 active:scale-[0.99] transition space-y-1">
+          <div class="font-bold text-rose-900 flex items-center justify-between">
+            <span>2. 전체 단어장 및 이력 완전 초기화</span>
+            <i class="fa-solid fa-chevron-right text-xs text-rose-500"></i>
+          </div>
+          <p class="text-xs text-rose-700/90">직접 추가·누적한 단어와 암기 기록을 모두 지우고 처음 Day 1 기본 상태로 초기화합니다.</p>
+        </button>
+
+        <div class="pt-1">
+          <button type="button" onclick="closeResetModal()" class="w-full py-3 rounded-xl border border-slate-200 font-semibold text-slate-600 hover:bg-slate-50 text-sm">
+            취소
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. STATE & SEED DATA (BEGINNER / INTERMEDIATE / ADVANCED)
+    // =========================================================================
+    let currentLevel = 'beginner';
+    let currentLang = 'en';
+    let currentMode = 'study';
+    let accumulatedBatchIndex = {
+      beginner: 0,
+      intermediate: 0,
+      advanced: 0
+    };
+
+    const levelMeta = {
+      beginner: { label: '초급', activeClass: 'bg-emerald-600 text-white shadow-xs' },
+      intermediate: { label: '중급', activeClass: 'bg-amber-600 text-white shadow-xs' },
+      advanced: { label: '고급', activeClass: 'bg-purple-600 text-white shadow-xs' }
+    };
+
+    const langMeta = {
+      en: { flag: '🇺🇸', name: '영어', ttsCode: 'en-US' },
+      ja: { flag: '🇯🇵', name: '일본어', ttsCode: 'ja-JP' },
+      zh: { flag: '🇨🇳', name: '중국어', ttsCode: 'zh-CN' }
+    };
+
+    const defaultSeedWords = {
+      beginner: {
+        en: [
+          { id: 'beg-en-1', level: 'beginner', lang: 'en', day: 1, word: 'schedule', pron: '/ˈskedʒ.uːl/ [스케줄]', meaning: '일정, 계획', example: 'What is your schedule today?', examplePron: '[왓 이즈 유어 스케줄 투데이]', exampleKo: '오늘 일정이 어떻게 되나요?', mastered: false },
+          { id: 'beg-en-2', level: 'beginner', lang: 'en', day: 1, word: 'prepare', pron: '/prɪˈper/ [프리페어]', meaning: '준비하다', example: 'I need to prepare breakfast.', examplePron: '[아이 니드 투 프리페어 브렉퍼스트]', exampleKo: '나는 아침 식사를 준비해야 한다.', mastered: false },
+          { id: 'beg-en-3', level: 'beginner', lang: 'en', day: 1, word: 'weather', pron: '/ˈweð.ər/ [웨더]', meaning: '날씨', example: 'The weather is very cold this morning.', examplePron: '[더 웨더 이즈 베리 콜드 디스 모닝]', exampleKo: '오늘 아침 날씨가 매우 춥다.', mastered: false },
+          { id: 'beg-en-4', level: 'beginner', lang: 'en', day: 1, word: 'arrive', pron: '/əˈraɪv/ [어라이브]', meaning: '도착하다', example: 'The train will arrive soon.', examplePron: '[더 트레인 윌 어라이브 순]', exampleKo: '기차가 곧 도착할 것이다.', mastered: false },
+          { id: 'beg-en-5', level: 'beginner', lang: 'en', day: 1, word: 'choose', pron: '/tʃuːz/ [추즈]', meaning: '고르다, 선택하다', example: 'Please choose one menu.', examplePron: '[플리즈 추즈 원 메뉴]', exampleKo: '메뉴 하나를 골라주세요.', mastered: false },
+          { id: 'beg-en-6', level: 'beginner', lang: 'en', day: 1, word: 'fresh', pron: '/freʃ/ [프레시]', meaning: '신선한', example: 'These vegetables are very fresh.', examplePron: '[디즈 베지터블즈 아 베리 프레시]', exampleKo: '이 채소들은 매우 신선하다.', mastered: false },
+          { id: 'beg-en-7', level: 'beginner', lang: 'en', day: 1, word: 'habit', pron: '/ˈhæb.ɪt/ [해빗]', meaning: '습관', example: 'Reading every day is a good habit.', examplePron: '[리딩 에브리 데이 이즈 어 굿 해빗]', exampleKo: '매일 독서하는 것은 좋은 습관이다.', mastered: false },
+          { id: 'beg-en-8', level: 'beginner', lang: 'en', day: 1, word: 'borrow', pron: '/ˈbɑːr.oʊ/ [바로우]', meaning: '빌리다', example: 'Can I borrow your pen?', examplePron: '[캔 아이 바로우 유어 펜]', exampleKo: '펜 좀 빌릴 수 있을까요?', mastered: false },
+          { id: 'beg-en-9', level: 'beginner', lang: 'en', day: 1, word: 'quiet', pron: '/ˈkwaɪ.ət/ [콰이어트]', meaning: '조용한', example: 'This library is very quiet.', examplePron: '[디스 라이브러리 이즈 베리 콰이어트]', exampleKo: '이 도서관은 매우 조용하다.', mastered: false },
+          { id: 'beg-en-10', level: 'beginner', lang: 'en', day: 1, word: 'useful', pron: '/ˈjuːs.fəl/ [유스풀]', meaning: '유용한', example: 'This app is really useful.', examplePron: '[디스 앱 이즈 리얼리 유스풀]', exampleKo: '이 앱은 정말 유용하다.', mastered: false }
+        ],
+        ja: [
+          { id: 'beg-ja-1', level: 'beginner', lang: 'ja', day: 1, word: '朝ごはん', pron: 'あさごはん (asagohan) [아사고항]', meaning: '아침밥', example: '朝ごはんを食べましたか。', examplePron: '[아사고항오 타베마시타카]', exampleKo: '아침밥 먹었어요?', mastered: false },
+          { id: 'beg-ja-2', level: 'beginner', lang: 'ja', day: 1, word: '天気', pron: 'てんき (tenki) [텐키]', meaning: '날씨', example: '今日はいい天気ですね。', examplePron: '[쿄오와 이이 텐키데스네]', exampleKo: '오늘은 날씨가 좋네요.', mastered: false },
+          { id: 'beg-ja-3', level: 'beginner', lang: 'ja', day: 1, word: '時間', pron: 'じかん (jikan) [지캉]', meaning: '시간', example: '今、時間がありますか。', examplePron: '[이마, 지캉가 아리마스카]', exampleKo: '지금 시간 있어요?', mastered: false },
+          { id: 'beg-ja-4', level: 'beginner', lang: 'ja', day: 1, word: '歩く', pron: 'あるく (aruku) [아루쿠]', meaning: '걷다', example: '駅まで歩きましょう。', examplePron: '[에키마데 아루키마쇼오]', exampleKo: '역까지 걸어갑시다.', mastered: false },
+          { id: 'beg-ja-5', level: 'beginner', lang: 'ja', day: 1, word: '買う', pron: 'かう (kau) [카우]', meaning: '사다', example: 'スーパーで牛乳を買います。', examplePron: '[스-파-데 규우뉴우오 카이마스]', exampleKo: '슈퍼에서 우유를 삽니다.', mastered: false },
+          { id: 'beg-ja-6', level: 'beginner', lang: 'ja', day: 1, word: '新しい', pron: 'あたらしい (atarashii) [아타라시이]', meaning: '새롭다', example: '新しい靴を買いました。', examplePron: '[아타라시이 쿠츠오 카이마시타]', exampleKo: '새 신발을 샀습니다.', mastered: false },
+          { id: 'beg-ja-7', level: 'beginner', lang: 'ja', day: 1, word: '美味しい', pron: 'おいしい (oishii) [오이시이]', meaning: '맛있다', example: 'このケーキはとても美味しいです。', examplePron: '[코노 케-키와 토테모 오이시이데스]', exampleKo: '이 케이크는 매우 맛있습니다.', mastered: false },
+          { id: 'beg-ja-8', level: 'beginner', lang: 'ja', day: 1, word: '休む', pron: 'やすむ (yasumu) [야스무]', meaning: '쉬다', example: '今日は家でゆっくり休みます。', examplePron: '[쿄오와 이에데 윳쿠리 야스미마스]', exampleKo: '오늘은 집에서 푹 쉽니다.', mastered: false },
+          { id: 'beg-ja-9', level: 'beginner', lang: 'ja', day: 1, word: '教える', pron: 'おしえる (oshieru) [오시에루]', meaning: '가르치다, 알려주다', example: '道を教えてください。', examplePron: '[미치오 오시에테 쿠다사이]', exampleKo: '길을 알려주세요.', mastered: false },
+          { id: 'beg-ja-10', level: 'beginner', lang: 'ja', day: 1, word: '元気', pron: 'げんき (genki) [겡키]', meaning: '건강함, 기운참', example: 'お元気ですか。', examplePron: '[오겡키데스카]', exampleKo: '잘 지내세요?', mastered: false }
+        ],
+        zh: [
+          { id: 'beg-zh-1', level: 'beginner', lang: 'zh', day: 1, word: '早上', pron: 'zǎoshang /tsɑʊ˨˩ʂɑŋ/ [자오샹]', meaning: '아침', example: '早上好！', examplePron: '[자오샹 하오!]', exampleKo: '좋은 아침입니다!', mastered: false },
+          { id: 'beg-zh-2', level: 'beginner', lang: 'zh', day: 1, word: '天气', pron: 'tiānqì /tʰjɛn˥tɕʰi˥˩/ [티엔치]', meaning: '날씨', example: '今天天气很好。', examplePron: '[진티엔 티엔치 헌 하오]', exampleKo: '오늘 날씨가 매우 좋다.', mastered: false },
+          { id: 'beg-zh-3', level: 'beginner', lang: 'zh', day: 1, word: '喜欢', pron: 'xǐhuan /ɕi˨˩xwan/ [시환]', meaning: '좋아하다', example: '我很喜欢喝咖啡。', examplePron: '[워 헌 시환 허 카페이]', exampleKo: '나는 커피 마시는 것을 매우 좋아한다.', mastered: false },
+          { id: 'beg-zh-4', level: 'beginner', lang: 'zh', day: 1, word: '学习', pron: 'xuéxí /ɕɥɛ˧˥ɕi˧˥/ [쉬에시]', meaning: '공부하다', example: '我每天学习汉语。', examplePron: '[워 메이티엔 쉬에시 한위]', exampleKo: '나는 매일 중국어를 공부한다.', mastered: false },
+          { id: 'beg-zh-5', level: 'beginner', lang: 'zh', day: 1, word: '现在', pron: 'xiànzài /ɕjɛn˥˩tsaɪ˥˩/ [시엔짜이]', meaning: '지금', example: '现在几点了？', examplePron: '[시엔짜이 지 디엔 러?]', exampleKo: '지금 몇 시예요?', mastered: false },
+          { id: 'beg-zh-6', level: 'beginner', lang: 'zh', day: 1, word: '准备', pron: 'zhǔnbèi /tʂwən˨˩peɪ˥˩/ [준베이]', meaning: '준비하다', example: '我正在准备晚饭。', examplePron: '[워 정짜이 준베이 완판]', exampleKo: '나는 지금 저녁 식사를 준비하고 있다.', mastered: false },
+          { id: 'beg-zh-7', level: 'beginner', lang: 'zh', day: 1, word: '好吃', pron: 'hǎochī /xɑʊ˨˩tʂʰɻ̩˥/ [하오츠]', meaning: '맛있다', example: '这个菜真好吃。', examplePron: '[저거 차이 전 하오츠]', exampleKo: '이 요리는 정말 맛있다.', mastered: false },
+          { id: 'beg-zh-8', level: 'beginner', lang: 'zh', day: 1, word: '休息', pron: 'xiūxi /ɕjoʊ˥ɕi/ [시우시]', meaning: '휴식하다', example: '你应该多休息。', examplePron: '[니 잉가이 뚜오 시우시]', exampleKo: '당신은 좀 더 쉬어야 해요.', mastered: false },
+          { id: 'beg-zh-9', level: 'beginner', lang: 'zh', day: 1, word: '买', pron: 'mǎi /maɪ˨˩/ [마이]', meaning: '사다', example: '我想去商店买东西。', examplePron: '[워 시앙 취 샹디엔 마이 둥시]', exampleKo: '나는 상점에 가서 물건을 사고 싶다.', mastered: false },
+          { id: 'beg-zh-10', level: 'beginner', lang: 'zh', day: 1, word: '高兴', pron: 'gāoxìng /kɑʊ˥ɕiŋ˥˩/ [가오싱]', meaning: '기쁘다', example: '认识你很高兴。', examplePron: '[런스 니 헌 가오싱]', exampleKo: '만나서 반갑습니다.', mastered: false }
+        ]
+      },
+      intermediate: {
+        en: [
+          { id: 'int-en-1', level: 'intermediate', lang: 'en', day: 1, word: 'accomplish', pron: '/əˈkɑːm.plɪʃ/ [어컴플리시]', meaning: '성취하다, 완수하다', example: 'We can accomplish this goal together.', examplePron: '[위 캔 어컴플리시 디스 골 투게더]', exampleKo: '우리는 함께 이 목표를 이룰 수 있다.', mastered: false },
+          { id: 'int-en-2', level: 'intermediate', lang: 'en', day: 1, word: 'efficient', pron: '/ɪˈfɪʃ.ənt/ [이피션트]', meaning: '효율적인', example: 'This is a more efficient way to work.', examplePron: '[디스 이즈 어 모어 이피션트 웨이 투 워크]', exampleKo: '이것이 일하는 더 효율적인 방법이다.', mastered: false },
+          { id: 'int-en-3', level: 'intermediate', lang: 'en', day: 1, word: 'hesitate', pron: '/ˈhez.ə.teɪt/ [헤지테이트]', meaning: '망설이다, 주저하다', example: 'Do not hesitate to ask for help.', examplePron: '[두 낫 헤지테이트 투 애스크 포 헬프]', exampleKo: '도움을 요청하는 것을 망설이지 마세요.', mastered: false },
+          { id: 'int-en-4', level: 'intermediate', lang: 'en', day: 1, word: 'negotiate', pron: '/nəˈɡoʊ.ʃi.eɪt/ [니고시에이트]', meaning: '협상하다', example: 'Both companies agreed to negotiate the contract.', examplePron: '[보스 컴퍼니즈 어그리드 투 니고시에이트 더 컨트랙트]', exampleKo: '양사는 계약을 협상하기로 합의했다.', mastered: false },
+          { id: 'int-en-5', level: 'intermediate', lang: 'en', day: 1, word: 'reliable', pron: '/rɪˈlaɪ.ə.bəl/ [릴라이어블]', meaning: '신뢰할 수 있는', example: 'She is a very reliable team member.', examplePron: '[쉬 이즈 어 베리 릴라이어블 팀 멤버]', exampleKo: '그녀는 매우 믿음직한 팀원이다.', mastered: false },
+          { id: 'int-en-6', level: 'intermediate', lang: 'en', day: 1, word: 'postpone', pron: '/poʊstˈpoʊn/ [포스트폰]', meaning: '연기하다, 미루다', example: 'They decided to postpone the meeting.', examplePron: '[데이 디사이디드 투 포스트폰 더 미팅]', exampleKo: '그들은 회의를 연기하기로 결정했다.', mastered: false },
+          { id: 'int-en-7', level: 'intermediate', lang: 'en', day: 1, word: 'alternative', pron: '/ɑːlˈtɜːr.nə.tɪv/ [올터너티브]', meaning: '대안, 대체 가능한', example: 'We need to find an alternative solution.', examplePron: '[위 니드 투 파인드 언 올터너티브 솔루션]', exampleKo: '우리는 대안적인 해결책을 찾아야 한다.', mastered: false },
+          { id: 'int-en-8', level: 'intermediate', lang: 'en', day: 1, word: 'maintain', pron: '/meɪnˈteɪn/ [메인테인]', meaning: '유지하다, 관리하다', example: 'It is important to maintain a healthy lifestyle.', examplePron: '[잇 이즈 임포턴트 투 메인테인 어 헬시 라이프스타일]', exampleKo: '건강한 생활 방식을 유지하는 것이 중요하다.', mastered: false },
+          { id: 'int-en-9', level: 'intermediate', lang: 'en', day: 1, word: 'crucial', pron: '/ˈkruː.ʃəl/ [크루셜]', meaning: '중대한, 결정적인', example: 'Timing is crucial for this project.', examplePron: '[타이밍 이즈 크루셜 포 디스 프로젝트]', exampleKo: '이 프로젝트에서는 타이밍이 결정적이다.', mastered: false },
+          { id: 'int-en-10', level: 'intermediate', lang: 'en', day: 1, word: 'perspective', pron: '/pərˈspek.tɪv/ [퍼스펙티브]', meaning: '관점, 시각', example: 'Try to see the issue from a different perspective.', examplePron: '[트라이 투 씨 디 이슈 프롬 어 디퍼런트 퍼스펙티브]', exampleKo: '다른 관점에서 문제를 보려고 노력해 보세요.', mastered: false }
+        ],
+        ja: [
+          { id: 'int-ja-1', level: 'intermediate', lang: 'ja', day: 1, word: '解決する', pron: 'かいけつする (kaiketsu suru) [카이케츠 스루]', meaning: '해결하다', example: '問題を早く解決しなければなりません。', examplePron: '[몬다이오 하야쿠 카이케츠 시나케레바 나리마셍]', exampleKo: '문제를 빨리 해결해야 합니다.', mastered: false },
+          { id: 'int-ja-2', level: 'intermediate', lang: 'ja', day: 1, word: '確認', pron: 'かくにん (kakunin) [카쿠닝]', meaning: '확인', example: 'メールの内容を確認してください。', examplePron: '[메-루노 나이요오오 카쿠닝 시테 쿠다사이]', exampleKo: '이메일 내용을 확인해 주세요.', mastered: false },
+          { id: 'int-ja-3', level: 'intermediate', lang: 'ja', day: 1, word: '影響', pron: 'えいきょう (eikyou) [에이쿄오]', meaning: '영향', example: '台風が交通に大きな影響を与えました。', examplePron: '[타이푸우가 코오츠우니 오오키나 에이쿄오오 아타에마시타]', exampleKo: '태풍이 교통에 큰 영향을 주었습니다.', mastered: false },
+          { id: 'int-ja-4', level: 'intermediate', lang: 'ja', day: 1, word: '参加する', pron: 'さんかする (sanka suru) [상카 스루]', meaning: '참가하다', example: '来週の会議に参加する予定です。', examplePron: '[라이슈우노 카이기니 상카 스루 요테이데스]', exampleKo: '다음 주 회의에 참가할 예정입니다.', mastered: false },
+          { id: 'int-ja-5', level: 'intermediate', lang: 'ja', day: 1, word: '環境', pron: 'かんきょう (kankyou) [캉쿄오]', meaning: '환경', example: '働きやすい環境を作ることが大切です。', examplePron: '[하타라키야스이 캉쿄오오 츠쿠루 코토가 타이세츠데스]', exampleKo: '일하기 좋은 환경을 만드는 것이 중요합니다.', mastered: false },
+          { id: 'int-ja-6', level: 'intermediate', lang: 'ja', day: 1, word: '努力', pron: 'どりょく (doryoku) [도료쿠]', meaning: '노력', example: '毎日の努力が結果につながります。', examplePron: '[마이니치노 도료쿠가 켁카니 츠나가리마스]', exampleKo: '매일의 노력이 결과로 이어집니다.', mastered: false },
+          { id: 'int-ja-7', level: 'intermediate', lang: 'ja', day: 1, word: '複雑', pron: 'ふくざつ (fukuzatsu) [후쿠자츠]', meaning: '복잡함', example: 'この手続きはとても複雑です。', examplePron: '[코노 테츠즈키와 토테모 후쿠자츠데스]', exampleKo: '이 절차는 매우 복잡합니다.', mastered: false },
+          { id: 'int-ja-8', level: 'intermediate', lang: 'ja', day: 1, word: '提案', pron: 'ていあん (teian) [테이앙]', meaning: '제안', example: '新しい企画を提案しました。', examplePron: '[아타라시이 키카쿠오 테이앙 시마시타]', exampleKo: '새로운 기획을 제안했습니다.', mastered: false },
+          { id: 'int-ja-9', level: 'intermediate', lang: 'ja', day: 1, word: '習慣', pron: 'しゅうかん (shuukan) [슈우캉]', meaning: '습관', example: '早起きする習慣を身につけたいです。', examplePron: '[하야오키 스루 슈우캉오 미니 츠케타이데스]', exampleKo: '일찍 일어나는 습관을 들이고 싶습니다.', mastered: false },
+          { id: 'int-ja-10', level: 'intermediate', lang: 'ja', day: 1, word: '判断', pron: 'はんだん (handan) [한당]', meaning: '판단', example: '状況を冷静に判断する必要があります。', examplePron: '[죠오쿄오오 레이세이니 한당 스루 히츠요오가 아리마스]', exampleKo: '상황을 냉정하게 판단할 필요가 있습니다.', mastered: false }
+        ],
+        zh: [
+          { id: 'int-zh-1', level: 'intermediate', lang: 'zh', day: 1, word: '解决', pron: 'jiějué /tɕjɛ˨˩tɕɥɛ˧˥/ [지에쥐에]', meaning: '해결하다', example: '我们必须尽快解决这个问题。', examplePron: '[워먼 비쉬 진콰이 지에쥐에 저거 원티]', exampleKo: '우리는 반드시 이 문제를 최대한 빨리 해결해야 한다.', mastered: false },
+          { id: 'int-zh-2', level: 'intermediate', lang: 'zh', day: 1, word: '经验', pron: 'jīngyàn /tɕiŋ˥jɛn˥˩/ [징옌]', meaning: '경험', example: '他有丰富的工作经验。', examplePron: '[타 여우 펑푸 더 궁쭤 징옌]', exampleKo: '그는 풍부한 업무 경험을 가지고 있다.', mastered: false },
+          { id: 'int-zh-3', level: 'intermediate', lang: 'zh', day: 1, word: '影响', pron: 'yǐngxiǎng /iŋ˨˩ɕjɑŋ˨˩/ [잉시앙]', meaning: '영향', example: '这件事对我的影响很大。', examplePron: '[저 지엔 스 뚜이 워 더 잉시앙 헌 다]', exampleKo: '이 일은 나에게 끼친 영향이 매우 크다.', mastered: false },
+          { id: 'int-zh-4', level: 'intermediate', lang: 'zh', day: 1, word: '坚持', pron: 'jiānchí /tɕjɛn˥tʂʰɻ̩˧˥/ [지엔츠]', meaning: '견지하다, 꾸준히 하다', example: '学习外语需要每天坚持。', examplePron: '[쉬에시 와이위 쉬야오 메이티엔 지엔츠]', exampleKo: '외국어 공부는 매일 꾸준히 하는 것이 필요하다.', mastered: false },
+          { id: 'int-zh-5', level: 'intermediate', lang: 'zh', day: 1, word: '环境', pron: 'huánjìng /xwan˧˥tɕiŋ˥˩/ [환징]', meaning: '환경', example: '这里的学习环境非常安静。', examplePron: '[저리 더 쉬에시 환징 페이창 안징]', exampleKo: '이곳의 학습 환경은 매우 조용하다.', mastered: false },
+          { id: 'int-zh-6', level: 'intermediate', lang: 'zh', day: 1, word: '安排', pron: 'ānpái /an˥pʰaɪ˧˥/ [안파이]', meaning: '안배하다, 일정을 짜다', example: '我已经安排好明天的行程了。', examplePron: '[워 이징 안파이 하오 밍티엔 더 싱청 러]', exampleKo: '나는 이미 내일 일정을 다 짜 놓았다.', mastered: false },
+          { id: 'int-zh-7', level: 'intermediate', lang: 'zh', day: 1, word: '适合', pron: 'shìhé /ʂɻ̩˥˩xɤ˧˥/ [스허]', meaning: '적합하다, 어울리다', example: '这种方法很适合初学者。', examplePron: '[저 종 팡파 헌 스허 추쉬에저]', exampleKo: '이 방법은 초보자에게 매우 적합하다.', mastered: false },
+          { id: 'int-zh-8', level: 'intermediate', lang: 'zh', day: 1, word: '态度', pron: 'tàidu /tʰaɪ˥˩tu/ [타이두]', meaning: '태도', example: '他对工作的态度非常认真。', examplePron: '[타 뚜이 궁쭤 더 타이두 페이창 런전]', exampleKo: '그의 업무에 대한 태도는 매우 진지하다.', mastered: false },
+          { id: 'int-zh-9', level: 'intermediate', lang: 'zh', day: 1, word: '发展', pron: 'fāzhǎn /fa˥tʂan˨˩/ [파잔]', meaning: '발전하다', example: '科技发展得越来越快了。', examplePron: '[커지 파잔 더 위에라이위에 콰이 러]', exampleKo: '과학 기술이 갈수록 빠르게 발전하고 있다.', mastered: false },
+          { id: 'int-zh-10', level: 'intermediate', lang: 'zh', day: 1, word: '建议', pron: 'jiànyì /tɕjɛn˥˩i˥˩/ [지엔이]', meaning: '제안, 조언', example: '谢谢你给我这么好的建议。', examplePron: '[시에시에 니 게이 워 저머 하오 더 지엔이]', exampleKo: '이렇게 좋은 조언을 해줘서 고마워요.', mastered: false }
+        ]
+      },
+      advanced: {
+        en: [
+          { id: 'adv-en-1', level: 'advanced', lang: 'en', day: 1, word: 'ambiguous', pron: '/æmˈbɪɡ.ju.əs/ [앰비규어스]', meaning: '모호한, 애매한', example: 'The wording of the agreement was deliberately ambiguous.', examplePron: '[더 워딩 오브 디 어그리먼트 워즈 딜리버릿리 앰비규어스]', exampleKo: '그 합의서의 문구는 의도적으로 모호하게 작성되었다.', mastered: false },
+          { id: 'adv-en-2', level: 'advanced', lang: 'en', day: 1, word: 'unprecedented', pron: '/ʌnˈpres.ə.den.tɪd/ [언프레시덴티드]', meaning: '전례 없는', example: 'The industry is experiencing unprecedented growth.', examplePron: '[디 인더스트리 이즈 익스피어리언싱 언프레시덴티드 그로스]', exampleKo: '그 산업은 전례 없는 성장을 겪고 있다.', mastered: false },
+          { id: 'adv-en-3', level: 'advanced', lang: 'en', day: 1, word: 'scrutinize', pron: '/ˈskruː.tən.aɪz/ [스크루티나이즈]', meaning: '면밀히 조사하다', example: 'Auditors will scrutinize every financial record.', examplePron: '[오디터즈 윌 스크루티나이즈 에브리 파이낸셜 레코드]', exampleKo: '감사관들이 모든 재무 기록을 면밀히 조사할 것이다.', mastered: false },
+          { id: 'adv-en-4', level: 'advanced', lang: 'en', day: 1, word: 'resilient', pron: '/rɪˈzɪl.jənt/ [리질리언트]', meaning: '회복력이 있는, 탄력적인', example: 'Local businesses proved remarkably resilient after the crisis.', examplePron: '[로컬 비즈니시즈 프루브드 리마커블리 리질리언트 애프터 더 크라이시스]', exampleKo: '위기 이후 지역 기업들은 놀라운 회복력을 보여주었다.', mastered: false },
+          { id: 'adv-en-5', level: 'advanced', lang: 'en', day: 1, word: 'mitigate', pron: '/ˈmɪt.ə.ɡeɪt/ [미티게이트]', meaning: '완화하다, 경감시키다', example: 'New policies were introduced to mitigate environmental risks.', examplePron: '[뉴 폴리시즈 워 인트로듀스드 투 미티게이트 인바이런멘털 리스크스]', exampleKo: '환경적 위험을 완화하기 위해 새로운 정책이 도입되었다.', mastered: false },
+          { id: 'adv-en-6', level: 'advanced', lang: 'en', day: 1, word: 'pragmatic', pron: '/præɡˈmæt.ɪk/ [프래그매틱]', meaning: '실용적인, 현실적인', example: 'We need a pragmatic approach to solve this bottleneck.', examplePron: '[위 니드 어 프래그매틱 어프로치 투 솔브 디스 보틀넥]', exampleKo: '이 병목 현상을 해결하려면 실용적인 접근이 필요하다.', mastered: false },
+          { id: 'adv-en-7', level: 'advanced', lang: 'en', day: 1, word: 'consensus', pron: '/kənˈsen.səs/ [컨센서스]', meaning: '합의, 의견 일치', example: 'The committee finally reached a consensus on the budget.', examplePron: '[더 커미티 파이널리 리치드 어 컨센서스 온 더 버짓]', exampleKo: '위원회는 마침내 예산안에 대한 합의에 도달했다.', mastered: false },
+          { id: 'adv-en-8', level: 'advanced', lang: 'en', day: 1, word: 'deteriorate', pron: '/dɪˈtɪr.i.ə.reɪt/ [디티리어레이트]', meaning: '악화되다', example: 'Air quality began to deteriorate rapidly in winter.', examplePron: '[에어 퀄리티 비갠 투 디티리어레이트 래피들리 인 윈터]', exampleKo: '겨울철에 대기 질이 급격히 악화되기 시작했다.', mastered: false },
+          { id: 'adv-en-9', level: 'advanced', lang: 'en', day: 1, word: 'substantiate', pron: '/səbˈstæn.ʃi.eɪt/ [섭스탠시에이트]', meaning: '입증하다, 실증하다', example: 'There is little evidence to substantiate those claims.', examplePron: '[데어 이즈 리틀 에비던스 투 섭스탠시에이트 도즈 클레임즈]', exampleKo: '그 주장을 입증할 만한 증거가 거의 없다.', mastered: false },
+          { id: 'adv-en-10', level: 'advanced', lang: 'en', day: 1, word: 'ubiquitous', pron: '/juːˈbɪk.wə.təs/ [유비쿼터스]', meaning: '어디에나 있는, 아주 흔한', example: 'Smartphones have become ubiquitous in modern society.', examplePron: '[스마트폰즈 해브 비컴 유비쿼터스 인 모던 소사이어티]', exampleKo: '스마트폰은 현대 사회 어디에나 존재하는 필수품이 되었다.', mastered: false }
+        ],
+        ja: [
+          { id: 'adv-ja-1', level: 'advanced', lang: 'ja', day: 1, word: '把握する', pron: 'はあくする (haaku suru) [하아쿠 스루]', meaning: '파악하다', example: '現状を正確に把握することが不可欠だ。', examplePron: '[겐죠오오 세이카쿠니 하아쿠 스루 코토가 후카케츠다]', exampleKo: '현 상황을 정확히 파악하는 것이 필수적이다.', mastered: false },
+          { id: 'adv-ja-2', level: 'advanced', lang: 'ja', day: 1, word: '懸念', pron: 'けねん (kenen) [케넹]', meaning: '우려, 염려', example: '景気後退への懸念が高まっている。', examplePron: '[케이키 코오타이에노 케넹가 타카맛테 이루]', exampleKo: '경기 침체에 대한 우려가 높아지고 있다.', mastered: false },
+          { id: 'adv-ja-3', level: 'advanced', lang: 'ja', day: 1, word: '妥協', pron: 'だきょう (dakyou) [다쿄오]', meaning: '타협', example: '双方とも一切妥協する気配がない。', examplePron: '[소오호오토모 잇사이 다쿄오 스루 케하이가 나이]', exampleKo: '쌍방 모두 일절 타협할 기색이 없다.', mastered: false },
+          { id: 'adv-ja-4', level: 'advanced', lang: 'ja', day: 1, word: '顕著', pron: 'けんちょ (kencho) [켄쵸]', meaning: '현저함, 뚜렷함', example: '都市部と地方の格差が顕著になっている。', examplePron: '[토시부토 치호오노 카쿠사가 켄쵸니 낫테 이루]', exampleKo: '도시와 지방의 격차가 현저해지고 있다.', mastered: false },
+          { id: 'adv-ja-5', level: 'advanced', lang: 'ja', day: 1, word: '模索する', pron: 'もさくする (mosaku suru) [모사쿠 스루]', meaning: '모색하다', example: '持続可能な成長モデルを模索している。', examplePron: '[지조쿠 카노오나 세이쵸오 모데루오 모사쿠 시테 이루]', exampleKo: '지속 가능한 성장 모델을 모색하고 있다.', mastered: false },
+          { id: 'adv-ja-6', level: 'advanced', lang: 'ja', day: 1, word: '矛盾', pron: 'むじゅん (mujun) [무즁]', meaning: '모순', example: '彼の説明には明らかな矛盾がある。', examplePron: '[카레노 세츠메이니와 아키라카나 무즁가 아루]', exampleKo: '그의 설명에는 명백한 모순이 있다.', mastered: false },
+          { id: 'adv-ja-7', level: 'advanced', lang: 'ja', day: 1, word: '促進する', pron: 'そくしんする (sokushin suru) [소쿠싱 스루]', meaning: '촉진하다', example: '国際交流を促進するための施策を打ち出した。', examplePron: '[코쿠사이 코오류우오 소쿠싱 스루 타메노 시사쿠오 우치다시타]', exampleKo: '국제 교류를 촉진하기 위한 시책을 내놓았다.', mastered: false },
+          { id: 'adv-ja-8', level: 'advanced', lang: 'ja', day: 1, word: '網羅する', pron: 'もうらする (moura suru) [모오라 스루]', meaning: '망라하다, 빠짐없이 포함하다', example: 'この資料は基本事項をすべて網羅している。', examplePron: '[코노 시료오와 키홍 지코오오 스베테 모오라 시테 이루]', exampleKo: '이 자료는 기본 사항을 모두 망라하고 있다.', mastered: false },
+          { id: 'adv-ja-9', level: 'advanced', lang: 'ja', day: 1, word: '培う', pron: 'つちかう (tsuchikau) [츠치카우]', meaning: '기르다, 배양하다', example: '長年の経験で培った技術を生かす。', examplePron: '[나가넨노 케이켄데 츠치캇타 기쥬츠오 이카스]', exampleKo: '오랜 경험으로 기른 기술을 살리다.', mastered: false },
+          { id: 'adv-ja-10', level: 'advanced', lang: 'ja', day: 1, word: '画期的', pron: 'かっきてき (kakkiteki) [칵키테키]', meaning: '획기적', example: '画期的な治療法が開発された。', examplePron: '[칵키테키나 치료오호오가 카이하츠 사레타]', exampleKo: '획기적인 치료법이 개발되었다.', mastered: false }
+        ],
+        zh: [
+          { id: 'adv-zh-1', level: 'advanced', lang: 'zh', day: 1, word: '潜移默化', pron: 'qiányímòhuà /tɕʰjɛn˧˥i˧˥mwɔ˥˩xwa˥˩/ [치엔이모화]', meaning: '은연중에 감화되다', example: '阅读对人的思想有着潜移默化的影响。', examplePron: '[위에두 뚜이 런 더 쓰시앙 여우저 치엔이모화 더 잉시앙]', exampleKo: '독서는 사람의 사상에 은연중에 스며드는 영향을 미친다.', mastered: false },
+          { id: 'adv-zh-2', level: 'advanced', lang: 'zh', day: 1, word: '兼顾', pron: 'jiāngù /tɕjɛn˥ku˥˩/ [지엔구]', meaning: '아울러 돌보다, 양립시키다', example: '我们需要兼顾效率与公平。', examplePron: '[워먼 쉬야오 지엔구 시아오뤼 위 궁핑]', exampleKo: '우리는 효율과 공평을 모두 아울러 고려해야 한다.', mastered: false },
+          { id: 'adv-zh-3', level: 'advanced', lang: 'zh', day: 1, word: '瓶颈', pron: 'píngjǐng /pʰiŋ˧˥tɕiŋ˨˩/ [핑징]', meaning: '병목 (현상), 한계', example: '这家企业正面临技术创新的瓶颈。', examplePron: '[저 지아 치예 정 미엔린 지수 촹신 더 핑징]', exampleKo: '이 기업은 지금 기술 혁신의 병목 현상에 직면해 있다.', mastered: false },
+          { id: 'adv-zh-4', level: 'advanced', lang: 'zh', day: 1, word: '权衡', pron: 'quánhéng /tɕʰɥɛn˧˥xəŋ˧˥/ [취엔헝]', meaning: '저울질하다, 비교 검토하다', example: '在做出决定之前，必须权衡利弊。', examplePron: '[짜이 쭤추 쥐에딩 즈치엔, 비쉬 취엔헝 리비]', exampleKo: '결정을 내리기 전에 반드시 이해득실을 따져보아야 한다.', mastered: false },
+          { id: 'adv-zh-5', level: 'advanced', lang: 'zh', day: 1, word: '契机', pron: 'qìjī /tɕʰi˥˩tɕi˥/ [치지]', meaning: '계기, 전환점', example: '这次合作为双方带来了新的发展契机。', examplePron: '[저 츠 허쭤 웨이 솽팡 따이라이 러 신 더 파잔 치지]', exampleKo: '이번 협력은 양측에 새로운 발전 계기를 가져다주었다.', mastered: false },
+          { id: 'adv-zh-6', level: 'advanced', lang: 'zh', day: 1, word: '循序渐进', pron: 'xúnxùjiànjìn /ɕyn˧˥ɕy˥˩tɕjɛn˥˩tɕin˥˩/ [쉰쉬지엔진]', meaning: '순서에 따라 점진적으로 나아가다', example: '掌握一门语言需要循序渐进。', examplePron: '[장워 이 먼 위옌 쉬야오 쉰쉬지엔진]', exampleKo: '한 언어를 마스터하려면 단계적으로 차근차근 나아가야 한다.', mastered: false },
+          { id: 'adv-zh-7', level: 'advanced', lang: 'zh', day: 1, word: '妥协', pron: 'tuǒxié /tʰwɔ˨˩ɕjɛ˧˥/ [투오시에]', meaning: '타협하다', example: '在原则问题上，他从不轻易妥协。', examplePron: '[짜이 위엔쩌 원티 샹, 타 충 부 칭이 투오시에]', exampleKo: '원칙적인 문제에 있어서 그는 결코 쉽게 타협하지 않는다.', mastered: false },
+          { id: 'adv-zh-8', level: 'advanced', lang: 'zh', day: 1, word: '凸显', pron: 'tūxiǎn /tʰu˥ɕjɛn˨˩/ [투시엔]', meaning: '뚜렷이 나타나다, 부각되다', example: '人口老龄化问题日益凸显。', examplePron: '[런커우 라오링화 원티 르이 투시엔]', exampleKo: '인구 고령화 문제가 날로 뚜렷하게 부각되고 있다.', mastered: false },
+          { id: 'adv-zh-9', level: 'advanced', lang: 'zh', day: 1, word: '阐述', pron: 'chǎnshù /tʂʰan˨˩ʂu˥˩/ [찬수]', meaning: '상세히 진술하다, 설명하다', example: '作者在书中深刻阐述了自己的观点。', examplePron: '[쭤저 짜이 수 중 선커 찬수 러 쯔지 더 꽌디엔]', exampleKo: '저자는 책 속에서 자신의 관점을 깊이 있게 설명했다.', mastered: false },
+          { id: 'adv-zh-10', level: 'advanced', lang: 'zh', day: 1, word: '相辅相成', pron: 'xiāngfǔxiāngchéng /ɕjɑŋ˥fu˨˩ɕjɑŋ˥tʂʰəŋ˧˥/ [시앙푸시앙청]', meaning: '서로 돕고 보완하다', example: '理论与实践是相辅相成的。', examplePron: '[리룬 위 스지엔 스 시앙푸시앙청 더]', exampleKo: '이론과 실천은 서로 보완하며 이루어지는 것이다.', mastered: false }
+        ]
+      }
+    };
+
+    const extraDayBatches = {
+      beginner: [
+        {
+          day: 2,
+          en: [
+            { id: 'beg-en-11', level: 'beginner', lang: 'en', day: 2, word: 'recommend', pron: '/ˌrek.əˈmend/ [레커멘드]', meaning: '추천하다', example: 'Can you recommend a good restaurant?', examplePron: '[캔 유 레커멘드 어 굿 레스토랑]', exampleKo: '좋은 식당을 추천해 줄 수 있나요?', mastered: false },
+            { id: 'beg-en-12', level: 'beginner', lang: 'en', day: 2, word: 'convenient', pron: '/kənˈviː.ni.ənt/ [컨비니언트]', meaning: '편리한', example: 'Subways are very convenient in Seoul.', examplePron: '[서브웨이즈 아 베리 컨비니언트 인 서울]', exampleKo: '서울에서는 지하철이 매우 편리하다.', mastered: false },
+            { id: 'beg-en-13', level: 'beginner', lang: 'en', day: 2, word: 'improve', pron: '/ɪmˈpruːv/ [임프루브]', meaning: '향상시키다, 나아지다', example: 'I want to improve my English skills.', examplePron: '[아이 원트 투 임프루브 마이 잉글리시 스킬즈]', exampleKo: '나는 영어 실력을 향상시키고 싶다.', mastered: false },
+            { id: 'beg-en-14', level: 'beginner', lang: 'en', day: 2, word: 'memory', pron: '/ˈmem.ər.i/ [메머리]', meaning: '기억, 추억', example: 'We made many happy memories together.', examplePron: '[위 메이드 메니 해피 메머리즈 투게더]', exampleKo: '우리는 함께 행복한 추억을 많이 만들었다.', mastered: false },
+            { id: 'beg-en-15', level: 'beginner', lang: 'en', day: 2, word: 'polite', pron: '/pəˈlaɪt/ [펄라이트]', meaning: '예의 바른', example: 'He is always polite to everyone.', examplePron: '[히 이즈 올웨이즈 펄라이트 투 에브리원]', exampleKo: '그는 항상 모든 사람에게 예의 바르다.', mastered: false }
+          ],
+          ja: [
+            { id: 'beg-ja-11', level: 'beginner', lang: 'ja', day: 2, word: '便利', pron: 'べんり (benri) [벤리]', meaning: '편리함', example: 'このアプリはとても便利です。', examplePron: '[코노 아푸리와 토테모 벤리데스]', exampleKo: '이 앱은 매우 편리합니다.', mastered: false },
+            { id: 'beg-ja-12', level: 'beginner', lang: 'ja', day: 2, word: '約束', pron: 'やくそく (yakusoku) [야쿠소쿠]', meaning: '약속', example: '友達と映画を見る約束があります。', examplePron: '[토모다치토 에이가오 미루 야쿠소쿠가 아리마스]', exampleKo: '친구와 영화를 볼 약속이 있습니다.', mastered: false },
+            { id: 'beg-ja-13', level: 'beginner', lang: 'ja', day: 2, word: '準備', pron: 'じゅんび (junbi) [준비]', meaning: '준비', example: '旅行の準備を始めましょう。', examplePron: '[료코오노 준비오 하지메마쇼오]', exampleKo: '여행 준비를 시작합시다.', mastered: false },
+            { id: 'beg-ja-14', level: 'beginner', lang: 'ja', day: 2, word: '調べる', pron: 'しらべる (shiraberu) [시라베루]', meaning: '조사하다, 찾아보다', example: '辞書で新しい言葉を調べます。', examplePron: '[지쇼데 아타라시이 코토바오 시라베마스]', exampleKo: '사전에서 새 단어를 찾아봅니다.', mastered: false },
+            { id: 'beg-ja-15', level: 'beginner', lang: 'ja', day: 2, word: '親切', pron: 'しんせつ (shinsetsu) [신세츠]', meaning: '친절함', example: '店員さんがとても親切でした。', examplePron: '[텐잉상가 토테모 신세츠데시타]', exampleKo: '점원분이 매우 친절했습니다.', mastered: false }
+          ],
+          zh: [
+            { id: 'beg-zh-11', level: 'beginner', lang: 'zh', day: 2, word: '方便', pron: 'fāngbiàn /fɑŋ˥pjɛn˥˩/ [팡비엔]', meaning: '편리하다', example: '坐地铁去机场很方便。', examplePron: '[쭤 디티에 취 지창 헌 팡비엔]', exampleKo: '지하철을 타고 공항에 가는 것이 매우 편리하다.', mastered: false },
+            { id: 'beg-zh-12', level: 'beginner', lang: 'zh', day: 2, word: '介绍', pron: 'jièshào /tɕjɛ˥˩ʂɑʊ˥˩/ [지에샤오]', meaning: '소개하다', example: '请介绍一下你自己。', examplePron: '[칭 지에샤오 이시아 니 쯔지]', exampleKo: '자기소개를 좀 해주세요.', mastered: false },
+            { id: 'beg-zh-13', level: 'beginner', lang: 'zh', day: 2, word: '努力', pron: 'nǔlì /nu˨˩li˥˩/ [누리]', meaning: '노력하다', example: '他学习非常努力。', examplePron: '[타 쉬에시 페이창 누리]', exampleKo: '그는 공부를 매우 열심히 한다.', mastered: false },
+            { id: 'beg-zh-14', level: 'beginner', lang: 'zh', day: 2, word: '习惯', pron: 'xíguàn /ɕi˧˥kwan˥˩/ [시관]', meaning: '습관, 익숙해지다', example: '早睡早起是好习惯。', examplePron: '[자오쉐이 자오치 스 하오 시관]', exampleKo: '일찍 자고 일찍 일어나는 것은 좋은 습관이다.', mastered: false },
+            { id: 'beg-zh-15', level: 'beginner', lang: 'zh', day: 2, word: '帮助', pron: 'bāngzhù /pɑŋ˥tʂu˥˩/ [방주]', meaning: '돕다, 도움', example: '谢谢你的帮助！', examplePron: '[시에시에 니 더 방주!]', exampleKo: '도와주셔서 감사합니다!', mastered: false }
+          ]
+        }
+      ],
+      intermediate: [
+        {
+          day: 2,
+          en: [
+            { id: 'int-en-11', level: 'intermediate', lang: 'en', day: 2, word: 'collaborate', pron: '/kəˈlæb.ə.reɪt/ [컬래버레이트]', meaning: '협력하다', example: 'Different departments need to collaborate closely.', examplePron: '[디퍼런트 디파트먼츠 니드 투 컬래버레이트 클로슬리]', exampleKo: '여러 부서가 긴밀히 협력할 필요가 있다.', mastered: false },
+            { id: 'int-en-12', level: 'intermediate', lang: 'en', day: 2, word: 'anticipate', pron: '/ænˈtɪs.ə.peɪt/ [앤티시페이트]', meaning: '예상하다, 기대하다', example: 'We anticipate higher sales next quarter.', examplePron: '[위 앤티시페이트 하이어 세일즈 넥스트 쿼터]', exampleKo: '우리는 다음 분기에 더 높은 매출을 예상한다.', mastered: false }
+          ],
+          ja: [
+            { id: 'int-ja-11', level: 'intermediate', lang: 'ja', day: 2, word: '協力する', pron: 'きょうりょくする (kyouryoku suru) [쿄오료쿠 스루]', meaning: '협력하다', example: 'みんなで協力して作業を進めましょう。', examplePron: '[민나데 쿄오료쿠 시테 사교오오 스스메마쇼오]', exampleKo: '모두 협력해서 작업을 진행합시다.', mastered: false },
+            { id: 'int-ja-12', level: 'intermediate', lang: 'ja', day: 2, word: '達成する', pron: 'たっせいする (tassei suru) [탓세이 스루]', meaning: '달성하다', example: '今年の目標を無事に達成しました。', examplePron: '[코토시노 모쿠효오오 부지니 탓세이 시마시타]', exampleKo: '올해 목표를 무사히 달성했습니다.', mastered: false }
+          ],
+          zh: [
+            { id: 'int-zh-11', level: 'intermediate', lang: 'zh', day: 2, word: '合作', pron: 'hézuò /xɤ˧˥tswɔ˥˩/ [허쭤]', meaning: '협력하다', example: '希望我们能够愉快地合作。', examplePron: '[시왕 워먼 넝거우 위콰이 더 허쭤]', exampleKo: '우리가 즐겁게 협력할 수 있기를 바랍니다.', mastered: false },
+            { id: 'int-zh-12', level: 'intermediate', lang: 'zh', day: 2, word: '实现', pron: 'shíxiàn /ʂɻ̩˧˥ɕjɛn˥˩/ [스시엔]', meaning: '실현하다', example: '通过努力，他终于实现了梦想。', examplePron: '[퉁궈 누리, 타 중위 스시엔 러 멍시앙]', exampleKo: '노력을 통해 그는 마침내 꿈을 실현했다.', mastered: false }
+          ]
+        }
+      ],
+      advanced: [
+        {
+          day: 2,
+          en: [
+            { id: 'adv-en-11', level: 'advanced', lang: 'en', day: 2, word: 'ephemeral', pron: '/ɪˈfem.ər.əl/ [이페머럴]', meaning: '일시적인, 덧없는', example: 'Fame in the digital age can be quite ephemeral.', examplePron: '[페임 인 더 디지털 에이지 캔 비 콰이트 이페머럴]', exampleKo: '디지털 시대의 명성은 매우 일시적일 수 있다.', mastered: false }
+          ],
+          ja: [
+            { id: 'adv-ja-11', level: 'advanced', lang: 'ja', day: 2, word: '払拭する', pron: 'ふっしょくする (fusshoku suru) [훗쇼쿠 스루]', meaning: '불식하다, 말끔히 씻어내다', example: '消費者の不安を払拭するために情報を公開した。', examplePron: '[쇼오히샤노 후앙오 훗쇼쿠 스루 타메니 죠오호오오 코오카이 시타]', exampleKo: '소비자의 불안을 불식시키기 위해 정보를 공개했다.', mastered: false }
+          ],
+          zh: [
+            { id: 'adv-zh-11', level: 'advanced', lang: 'zh', day: 2, word: '未雨绸缪', pron: 'wèiyǔchóumóu /weɪ˥˩y˨˩tʂʰoʊ˧˥moʊ˧˥/ [웨이위처우머우]', meaning: '미리 대비하다 (유비무환)', example: '面对市场变化，企业必须未雨绸缪。', examplePron: '[미엔뚜이 스창 비엔화, 치예 비쉬 웨이위처우머우]', exampleKo: '시장 변화에 맞서 기업은 반드시 미리 대비해야 한다.', mastered: false }
+          ]
+        }
+      ]
+    };
+
+    // Deep clone default words into active vocabularyDB
+    const vocabularyDB = {
+      beginner: {
+        en: defaultSeedWords.beginner.en.map(w => ({ ...w })),
+        ja: defaultSeedWords.beginner.ja.map(w => ({ ...w })),
+        zh: defaultSeedWords.beginner.zh.map(w => ({ ...w }))
+      },
+      intermediate: {
+        en: defaultSeedWords.intermediate.en.map(w => ({ ...w })),
+        ja: defaultSeedWords.intermediate.ja.map(w => ({ ...w })),
+        zh: defaultSeedWords.intermediate.zh.map(w => ({ ...w }))
+      },
+      advanced: {
+        en: defaultSeedWords.advanced.en.map(w => ({ ...w })),
+        ja: defaultSeedWords.advanced.ja.map(w => ({ ...w })),
+        zh: defaultSeedWords.advanced.zh.map(w => ({ ...w }))
+      }
+    };
+
+    const quickDictionary = {
+      'breakfast': { lang: 'en', word: 'breakfast', pron: '/ˈbrek.fəst/ [브렉퍼스트]', meaning: '아침 식사', example: 'I eat breakfast at 8 AM.' },
+      'vegetables': { lang: 'en', word: 'vegetable', pron: '/ˈvedʒ.tə.bəl/ [베지터블]', meaning: '채소, 야채', example: 'Eat plenty of fresh vegetables.' },
+      'library': { lang: 'en', word: 'library', pron: '/ˈlaɪ.brer.i/ [라이브러리]', meaning: '도서관', example: 'The library opens at nine.' },
+      'train': { lang: 'en', word: 'train', pron: '/treɪn/ [트레인]', meaning: '기차, 훈련하다', example: 'The train arrived on time.' },
+      '食べる': { lang: 'ja', word: '食べる', pron: 'たべる (taberu) [타베루]', meaning: '먹다', example: '毎日野菜を食べます。' },
+      '食べましたか': { lang: 'ja', word: '食べる', pron: 'たべる (taberu) [타베루]', meaning: '먹다 (과거 의문형: 먹었습니까?)', example: '朝ごはんを食べましたか。' },
+      '牛乳': { lang: 'ja', word: '牛乳', pron: 'ぎゅうにゅう (gyuunyuu) [규우뉴우]', meaning: '우유', example: '冷たい牛乳を飲みます。' },
+      '靴': { lang: 'ja', word: '靴', pron: 'くつ (kutsu) [쿠츠]', meaning: '신발, 구두', example: '新しい靴を買いました。' },
+      '道': { lang: 'ja', word: '道', pron: 'みち (michi) [미치]', meaning: '길, 도로', example: '駅への道を教えてください。' },
+      '咖啡': { lang: 'zh', word: '咖啡', pron: 'kāfēi /kʰa˥feɪ˥/ [카페이]', meaning: '커피', example: '我喜欢喝热咖啡。' },
+      '汉语': { lang: 'zh', word: '汉语', pron: 'Hànyǔ /xan˥˩y˨˩/ [한위]', meaning: '중국어', example: '我每天学习汉语。' },
+      '晚饭': { lang: 'zh', word: '晚饭', pron: 'wǎnfàn /wan˨˩fan˥˩/ [완판]', meaning: '저녁밥', example: '妈妈正在做晚饭。' },
+      '商店': { lang: 'zh', word: '商店', pron: 'shāngdiàn /ʂɑŋ˥tjɛn˥˩/ [샹디엔]', meaning: '상점, 가게', example: '我去商店买水果。' },
+      '认识': { lang: 'zh', word: '认识', pron: 'rènshi /ʐən˥˩ʂɻ̩/ [런스]', meaning: '알다, 알게 되다', example: '认识你很高兴。' }
+    };
+
+    // =========================================================================
+    // 2. CLOUD SYNC (FIREBASE FIRESTORE) & TOAST HELPERS
+    // =========================================================================
+    let currentUser = null;
+    let db = null;
+    let appId = 'daily-lingo-30';
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'bg-slate-900/95 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2 max-w-sm transition-all duration-300';
+      toast.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function updateSyncBadge(status, label) {
+      const badge = document.getElementById('sync-status-badge');
+      if (!badge) return;
+      if (status === 'synced') {
+        badge.className = 'inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0';
+        badge.innerHTML = `<i class="fa-solid fa-cloud-check text-[9px] sm:text-[10px]"></i><span>${label || '클라우드 동기화됨'}</span>`;
+      } else if (status === 'saving') {
+        badge.className = 'inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-indigo-50 text-indigo-700 shrink-0';
+        badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-[9px] sm:text-[10px]"></i><span>${label || '저장 중...'}</span>`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200/70 shrink-0';
+        badge.innerHTML = `<i class="fa-solid fa-laptop text-[9px] sm:text-[10px]"></i><span>${label || '로컬 모드'}</span>`;
+      }
+    }
+
+    async function initCloudSync() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          updateSyncBadge('local', '로컬 모드');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        appId = typeof __app_id !== 'undefined' ? __app_id : 'daily-lingo-30';
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          updateSyncBadge('local', '로컬 모드');
+          return;
+        }
+
+        const userId = currentUser.uid;
+        const vocabColRef = collection(db, 'artifacts', appId, 'users', userId, 'vocabulary');
+        const metaDocRef = doc(db, 'artifacts', appId, 'users', userId, 'settings', 'progress');
+
+        const existingSnap = await getDocs(vocabColRef);
+        if (existingSnap.empty) {
+          for (const lvl of ['beginner', 'intermediate', 'advanced']) {
+            for (const lang of ['en', 'ja', 'zh']) {
+              for (const item of vocabularyDB[lvl][lang]) {
+                await setDoc(doc(vocabColRef, item.id), item);
+              }
+            }
+          }
+          await setDoc(metaDocRef, { accumulatedBatchIndex });
+        }
+
+        onSnapshot(vocabColRef, (snapshot) => {
+          if (snapshot.empty) return;
+          const grouped = {
+            beginner: { en: [], ja: [], zh: [] },
+            intermediate: { en: [], ja: [], zh: [] },
+            advanced: { en: [], ja: [], zh: [] }
+          };
+          snapshot.forEach((docSnap) => {
+            const data = docSnap.data();
+            const lvl = data.level || 'beginner';
+            const lang = data.lang || 'en';
+            if (grouped[lvl] && grouped[lvl][lang]) {
+              grouped[lvl][lang].push(data);
+            }
+          });
+          ['beginner', 'intermediate', 'advanced'].forEach(lvl => {
+            ['en', 'ja', 'zh'].forEach(lang => {
+              if (grouped[lvl][lang].length > 0) {
+                grouped[lvl][lang].sort((a, b) => (a.day - b.day) || a.id.localeCompare(b.id));
+                vocabularyDB[lvl][lang] = grouped[lvl][lang];
+              }
+            });
+          });
+          populateDayFilter();
+          renderWordList();
+          updateSyncBadge('synced', '클라우드 동기화됨');
+        }, (err) => {
+          console.error('Firestore snapshot error:', err);
+          updateSyncBadge('local', '로컬 모드');
+        });
+
+        onSnapshot(metaDocRef, (docSnap) => {
+          if (docSnap.exists() && docSnap.data().accumulatedBatchIndex) {
+            accumulatedBatchIndex = {
+              ...accumulatedBatchIndex,
+              ...docSnap.data().accumulatedBatchIndex
+            };
+            updateAccumulateButtonUI();
+          }
+        });
+      } catch (err) {
+        console.warn('Cloud sync unavailable, running in local mode:', err);
+        updateSyncBadge('local', '로컬 모드');
+      }
+    }
+
+    async function saveWordToCloud(wordObj) {
+      if (!currentUser || !db) return;
+      try {
+        updateSyncBadge('saving', '저장 중...');
+        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vocabulary', wordObj.id);
+        await setDoc(ref, wordObj);
+        updateSyncBadge('synced', '클라우드 동기화됨');
+      } catch (e) {
+        console.error('Save word failed:', e);
+      }
+    }
+
+    async function updateMasteryInCloud(wordId, mastered) {
+      if (!currentUser || !db) return;
+      try {
+        updateSyncBadge('saving', '저장 중...');
+        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vocabulary', wordId);
+        await updateDoc(ref, { mastered });
+        updateSyncBadge('synced', '클라우드 동기화됨');
+      } catch (e) {
+        console.error('Update mastery failed:', e);
+      }
+    }
+
+    async function saveBatchProgressInCloud(progressObj) {
+      if (!currentUser || !db) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'settings', 'progress');
+        await setDoc(ref, { accumulatedBatchIndex: progressObj }, { merge: true });
+      } catch (e) {
+        console.error('Save batch progress failed:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & UI CONTROLS (LEVEL / LANGUAGE / MODE)
+    // =========================================================================
+    function switchLevel(lvl) {
+      currentLevel = lvl;
+
+      // Update Desktop Level Buttons
+      ['beginner', 'intermediate', 'advanced'].forEach(key => {
+        const btn = document.getElementById(`level-${key}`);
+        const mBtn = document.getElementById(`m-level-${key}`);
+        if (btn) {
+          btn.className = key === lvl
+            ? `level-btn px-3 py-1.5 rounded-lg text-sm font-bold transition ${levelMeta[key].activeClass}`
+            : 'level-btn px-3 py-1.5 rounded-lg text-sm font-bold transition text-slate-600 hover:text-slate-900';
+        }
+        if (mBtn) {
+          mBtn.className = key === lvl
+            ? `m-level-btn py-1.5 rounded-lg text-xs font-bold transition ${levelMeta[key].activeClass}`
+            : 'm-level-btn py-1.5 rounded-lg text-xs font-bold transition text-slate-600';
+        }
+      });
+
+      document.getElementById('filter-day').value = 'all';
+      populateDayFilter();
+      renderWordList();
+      updateAccumulateButtonUI();
+      if (currentMode === 'quiz') resetQuizToSetup();
+    }
+
+    function switchLanguage(lang) {
+      currentLang = lang;
+
+      ['en', 'ja', 'zh'].forEach(key => {
+        const tab = document.getElementById(`tab-${key}`);
+        const badge = document.getElementById(`badge-${key}`);
+        const count = vocabularyDB[currentLevel][key].length;
+        if (badge) badge.textContent = count;
+
+        if (tab) {
+          if (key === lang) {
+            tab.className = 'lang-tab flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs';
+            if (badge) badge.className = 'px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs rounded-full bg-indigo-600 text-white';
+          } else {
+            tab.className = 'lang-tab flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-slate-100';
+            if (badge) badge.className = 'px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs rounded-full bg-slate-100 text-slate-600';
+          }
+        }
+      });
+
+      populateDayFilter();
+      renderWordList();
+      if (currentMode === 'quiz') resetQuizToSetup();
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      const viewStudy = document.getElementById('view-study');
+      const viewQuiz = document.getElementById('view-quiz');
+      const btnStudy = document.getElementById('mode-study');
+      const btnQuiz = document.getElementById('mode-quiz');
+      const mNavStudy = document.getElementById('mobile-nav-study');
+      const mNavQuiz = document.getElementById('mobile-nav-quiz');
+
+      if (mode === 'study') {
+        viewStudy.classList.remove('hidden');
+        viewQuiz.classList.add('hidden');
+        if (btnStudy) btnStudy.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-indigo-700 shadow-sm';
+        if (btnQuiz) btnQuiz.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        if (mNavStudy) mNavStudy.className = 'flex flex-col items-center justify-center gap-1 text-indigo-600 font-bold text-[11px] transition';
+        if (mNavQuiz) mNavQuiz.className = 'flex flex-col items-center justify-center gap-1 text-slate-500 font-medium text-[11px] transition';
+        renderWordList();
+      } else {
+        viewStudy.classList.add('hidden');
+        viewQuiz.classList.remove('hidden');
+        if (btnQuiz) btnQuiz.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-indigo-700 shadow-sm';
+        if (btnStudy) btnStudy.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        if (mNavQuiz) mNavQuiz.className = 'flex flex-col items-center justify-center gap-1 text-indigo-600 font-bold text-[11px] transition';
+        if (mNavStudy) mNavStudy.className = 'flex flex-col items-center justify-center gap-1 text-slate-500 font-medium text-[11px] transition';
+        resetQuizToSetup();
+      }
+    }
+
+    function updateAccumulateButtonUI() {
+      const btn = document.getElementById('btn-accumulate');
+      if (!btn) return;
+      const batches = extraDayBatches[currentLevel] || [];
+      const idx = accumulatedBatchIndex[currentLevel] || 0;
+      if (idx >= batches.length) {
+        btn.innerHTML = `<i class="fa-solid fa-check"></i><span class="hidden sm:inline">추가 Day 모두 누적됨</span><span class="sm:hidden">누적 완료</span>`;
+        btn.classList.replace('bg-indigo-600', 'bg-slate-500');
+        btn.classList.replace('hover:bg-indigo-700', 'hover:bg-slate-600');
+      } else {
+        btn.innerHTML = `<i class="fa-solid fa-plus"></i><span class="hidden sm:inline">다음 Day 단어 누적</span><span class="sm:hidden">+Day 누적</span>`;
+        btn.classList.replace('bg-slate-500', 'bg-indigo-600');
+        btn.classList.replace('hover:bg-slate-600', 'hover:bg-indigo-700');
+      }
+    }
+
+    function populateDayFilter() {
+      const select = document.getElementById('filter-day');
+      if (!select) return;
+      const currentVal = select.value;
+      const list = vocabularyDB[currentLevel][currentLang];
+      const days = [...new Set(list.map(w => w.day))].sort((a, b) => a - b);
+
+      select.innerHTML = `<option value="all">전체 일차 보기 (${days.length}일치)</option>`;
+      days.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = String(d);
+        opt.textContent = `Day ${d} 학습 단어`;
+        select.appendChild(opt);
+      });
+
+      if ([...select.options].some(o => o.value === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    // =========================================================================
+    // 4. WORD LIST RENDERING & INTERACTIVE EXAMPLE CLICKING
+    // =========================================================================
+    function formatClickableExample(exampleText, lang) {
+      if (!exampleText) return '';
+      if (lang === 'en') {
+        return exampleText.split(/(\s+)/).map(token => {
+          const clean = token.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '');
+          if (clean.length >= 2) {
+            return token.replace(clean, `<span onclick="searchInDictionary('${clean.replace(/'/g, "\\'")}')" class="clickable-word" title="클릭하여 사전 검색">${clean}</span>`);
+          }
+          return token;
+        }).join('');
+      } else {
+        // Segment Japanese/Chinese chunks by punctuation/spaces for quick lookup
+        return exampleText.split(/([、。！？，．\s]+)/).map(chunk => {
+          if (!chunk || /^[、。！？，．\s]+$/.test(chunk)) return chunk;
+          return `<span onclick="searchInDictionary('${chunk.replace(/'/g, "\\'")}')" class="clickable-word" title="클릭하여 사전 검색">${chunk}</span>`;
+        }).join('');
+      }
+    }
+
+    function renderWordList() {
+      const container = document.getElementById('word-list-container');
+      const list = vocabularyDB[currentLevel][currentLang];
+
+      // Update badges for all languages in current level
+      ['en', 'ja', 'zh'].forEach(k => {
+        const badge = document.getElementById(`badge-${k}`);
+        if (badge) badge.textContent = vocabularyDB[currentLevel][k].length;
+      });
+
+      // Update Stats
+      const totalCount = list.length;
+      const masteredCount = list.filter(w => w.mastered).length;
+      const percent = totalCount > 0 ? Math.round((masteredCount / totalCount) * 100) : 0;
+
+      document.getElementById('stat-percent').textContent = `${percent}%`;
+      document.getElementById('stat-title').textContent = `${langMeta[currentLang].flag} ${langMeta[currentLang].name} (${levelMeta[currentLevel].label}) 누적 학습 현황`;
+      document.getElementById('stat-total').textContent = totalCount;
+      document.getElementById('stat-mastered').textContent = masteredCount;
+
+      // Filter list
+      const dayFilter = document.getElementById('filter-day').value;
+      const statusFilter = document.getElementById('filter-status').value;
+      const query = document.getElementById('search-word-input').value.trim().toLowerCase();
+
+      const filtered = list.filter(item => {
+        if (dayFilter !== 'all' && String(item.day) !== dayFilter) return false;
+        if (statusFilter === 'mastered' && !item.mastered) return false;
+        if (statusFilter === 'unmastered' && item.mastered) return false;
+        if (query) {
+          const hay = `${item.word} ${item.pron} ${item.meaning} ${item.example || ''}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 space-y-2">
+            <i class="fa-solid fa-folder-open text-3xl text-slate-300"></i>
+            <p class="text-sm font-medium">조건에 일치하는 단어가 없습니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const safeWord = item.word.replace(/'/g, "\\'");
+        const safeExample = (item.example || '').replace(/'/g, "\\'");
+        return `
+          <article class="bg-white rounded-2xl border ${item.mastered ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'} p-4 sm:p-5 shadow-xs hover:shadow-sm transition flex flex-col justify-between gap-3.5">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600">Day ${item.day}</span>
+                  <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">${item.word}</h3>
+                  <button type="button" onclick="speakText('${safeWord}', '${item.lang}')" class="w-8 h-8 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center transition shrink-0" title="단어 발음 듣기">
+                    <i class="fa-solid fa-volume-high text-xs"></i>
+                  </button>
+                </div>
+
+                <button type="button" onclick="toggleMastery('${item.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shrink-0 ${item.mastered ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'}">
+                  <i class="fa-solid ${item.mastered ? 'fa-circle-check' : 'fa-regular fa-circle'}"></i>
+                  <span>${item.mastered ? '암기 완료' : '미암기'}</span>
+                </button>
+              </div>
+
+              <div class="text-xs sm:text-sm text-indigo-600 font-mono mt-1 break-words">${item.pron}</div>
+              <div class="text-base sm:text-lg font-bold text-slate-800 mt-2">${item.meaning}</div>
+            </div>
+
+            ${item.example ? `
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-1">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="text-sm font-medium text-slate-800 leading-relaxed">${formatClickableExample(item.example, item.lang)}</p>
+                  <button type="button" onclick="speakText('${safeExample}', '${item.lang}')" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 flex items-center justify-center shrink-0" title="예문 듣기">
+                    <i class="fa-solid fa-volume-low text-xs"></i>
+                  </button>
+                </div>
+                ${item.examplePron ? `<p class="text-xs text-indigo-500 font-medium">${item.examplePron}</p>` : ''}
+                ${item.exampleKo ? `<p class="text-xs text-slate-500">${item.exampleKo}</p>` : ''}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function toggleMastery(wordId) {
+      const list = vocabularyDB[currentLevel][currentLang];
+      const item = list.find(w => w.id === wordId);
+      if (!item) return;
+      item.mastered = !item.mastered;
+      renderWordList();
+      await updateMasteryInCloud(wordId, item.mastered);
+    }
+
+    async function accumulateNextDayBatch() {
+      const batches = extraDayBatches[currentLevel] || [];
+      const idx = accumulatedBatchIndex[currentLevel] || 0;
+
+      if (idx >= batches.length) {
+        showToast(`${levelMeta[currentLevel].label} 과정의 준비된 추가 Day 단어를 모두 누적했습니다! 직접 단어도 추가해 보세요.`);
+        return;
+      }
+
+      const batch = batches[idx];
+      for (const lang of ['en', 'ja', 'zh']) {
+        const newWords = batch[lang] || [];
+        for (const w of newWords) {
+          if (!vocabularyDB[currentLevel][lang].some(existing => existing.id === w.id)) {
+            const copy = { ...w };
+            vocabularyDB[currentLevel][lang].push(copy);
+            await saveWordToCloud(copy);
+          }
+        }
+      }
+
+      accumulatedBatchIndex[currentLevel] = idx + 1;
+      await saveBatchProgressInCloud(accumulatedBatchIndex);
+
+      populateDayFilter();
+      renderWordList();
+      updateAccumulateButtonUI();
+      showToast(`${levelMeta[currentLevel].label} Day ${batch.day} 단어가 영어·일본어·중국어 단어장에 누적되었습니다!`);
+    }
+
+    // =========================================================================
+    // 5. TEXT-TO-SPEECH (TTS) AUDIO HELPER
+    // =========================================================================
+    function speakText(text, lang) {
+      if (!('speechSynthesis' in window)) {
+        showToast('이 브라우저에서는 음성 재생을 지원하지 않습니다.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = langMeta[lang]?.ttsCode || 'en-US';
+      utterance.rate = 0.92;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // =========================================================================
+    // 6. INTEGRATED DICTIONARY MODAL
+    // =========================================================================
+    function openDictionaryModal(initialQuery = '') {
+      const modal = document.getElementById('dictionary-modal');
+      modal.classList.remove('hidden');
+      const input = document.getElementById('dict-search-input');
+      if (initialQuery) {
+        input.value = initialQuery;
+        searchInDictionary(initialQuery);
+      } else {
+        setTimeout(() => input.focus(), 100);
+      }
+    }
+
+    function closeDictionaryModal() {
+      document.getElementById('dictionary-modal').classList.add('hidden');
+    }
+
+    function handleDictionarySearch(e) {
+      e.preventDefault();
+      const q = document.getElementById('dict-search-input').value.trim();
+      if (q) searchInDictionary(q);
+    }
+
+    function searchInDictionary(query) {
+      const modal = document.getElementById('dictionary-modal');
+      modal.classList.remove('hidden');
+      document.getElementById('dict-search-input').value = query;
+
+      const body = document.getElementById('dict-result-body');
+      const lower = query.toLowerCase();
+
+      // 1. Search inside current vocabularyDB across all levels & languages
+      const matches = [];
+      ['beginner', 'intermediate', 'advanced'].forEach(lvl => {
+        ['en', 'ja', 'zh'].forEach(lang => {
+          vocabularyDB[lvl][lang].forEach(item => {
+            if (
+              item.word.toLowerCase().includes(lower) ||
+              item.meaning.toLowerCase().includes(lower) ||
+              lower.includes(item.word.toLowerCase())
+            ) {
+              matches.push(item);
+            }
+          });
+        });
+      });
+
+      // 2. Check quickDictionary
+      const quickMatch = quickDictionary[query] || quickDictionary[lower];
+
+      const encoded = encodeURIComponent(query);
+      const externalLinksHtml = `
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <p class="text-xs font-semibold text-slate-500">외부 어학사전에서 더 자세히 보기</p>
+          <div class="grid grid-cols-3 gap-2 text-xs font-semibold">
+            <a href="https://en.dict.naver.com/#/search?query=${encoded}" target="_blank" rel="noopener noreferrer" class="py-2.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-center border border-emerald-200/70 transition">
+              네이버 영어사전 <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5"></i>
+            </a>
+            <a href="https://ja.dict.naver.com/#/search?query=${encoded}" target="_blank" rel="noopener noreferrer" class="py-2.5 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-center border border-rose-200/70 transition">
+              네이버 일본어사전 <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5"></i>
+            </a>
+            <a href="https://zh.dict.naver.com/#/search?query=${encoded}" target="_blank" rel="noopener noreferrer" class="py-2.5 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-center border border-amber-200/70 transition">
+              네이버 중국어사전 <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5"></i>
+            </a>
+          </div>
+        </div>
+      `;
+
+      let resultCards = '';
+
+      if (quickMatch) {
+        const safeW = quickMatch.word.replace(/'/g, "\\'");
+        resultCards += `
+          <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-indigo-600">${langMeta[quickMatch.lang].flag} 핵심 예문 단어 사전</span>
+              <button type="button" onclick="speakText('${safeW}', '${quickMatch.lang}')" class="w-7 h-7 rounded-full bg-white text-indigo-600 flex items-center justify-center shadow-2xs">
+                <i class="fa-solid fa-volume-high text-xs"></i>
+              </button>
+            </div>
+            <div class="text-lg font-extrabold text-slate-900">${quickMatch.word}</div>
+            <div class="text-xs font-mono text-indigo-600">${quickMatch.pron}</div>
+            <div class="text-sm font-bold text-slate-800">${quickMatch.meaning}</div>
+            <div class="text-xs text-slate-500 pt-1">예문: ${quickMatch.example}</div>
+          </div>
+        `;
+      }
+
+      if (matches.length > 0) {
+        resultCards += matches.slice(0, 5).map(m => {
+          const safeW = m.word.replace(/'/g, "\\'");
+          return `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500">${langMeta[m.lang].flag} 내 단어장 (${levelMeta[m.level].label} · Day ${m.day})</span>
+                <button type="button" onclick="speakText('${safeW}', '${m.lang}')" class="w-7 h-7 rounded-full bg-white border border-slate-200 text-indigo-600 flex items-center justify-center">
+                  <i class="fa-solid fa-volume-high text-xs"></i>
+                </button>
+              </div>
+              <div class="text-lg font-extrabold text-slate-900">${m.word}</div>
+              <div class="text-xs font-mono text-indigo-600">${m.pron}</div>
+              <div class="text-sm font-bold text-slate-800">${m.meaning}</div>
+              ${m.example ? `<div class="text-xs text-slate-600 pt-1">${m.example} <span class="text-slate-400">(${m.exampleKo || ''})</span></div>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (!resultCards) {
+        resultCards = `
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-1.5">
+            <p class="font-bold text-slate-700">"${query}"</p>
+            <p class="text-xs text-slate-500">내 단어장에 아직 등록되지 않은 단어입니다. 아래 외부 어학사전에서 바로 확인해 보세요!</p>
+          </div>
+        `;
+      }
+
+      body.innerHTML = resultCards + externalLinksHtml;
+    }
+
+    // =========================================================================
+    // 7. CUSTOM WORD ADDITION MODAL
+    // =========================================================================
+    function openAddWordModal() {
+      document.getElementById('custom-level').value = currentLevel;
+      document.getElementById('custom-lang').value = currentLang;
+      document.getElementById('add-word-modal').classList.remove('hidden');
+    }
+
+    function closeAddWordModal() {
+      document.getElementById('add-word-modal').classList.add('hidden');
+    }
+
+    async function handleAddCustomWord(e) {
+      e.preventDefault();
+      const lvl = document.getElementById('custom-level').value;
+      const lang = document.getElementById('custom-lang').value;
+      const word = document.getElementById('custom-word').value.trim();
+      const pron = document.getElementById('custom-pron').value.trim();
+      const meaning = document.getElementById('custom-meaning').value.trim();
+      const example = document.getElementById('custom-example').value.trim();
+      const examplePron = document.getElementById('custom-example-pron').value.trim();
+      const exampleKo = document.getElementById('custom-example-ko').value.trim();
+
+      const list = vocabularyDB[lvl][lang];
+      const maxDay = list.length > 0 ? Math.max(...list.map(w => w.day)) : 1;
+
+      const newObj = {
+        id: `custom-${lvl}-${lang}-${Date.now()}`,
+        level: lvl,
+        lang,
+        day: maxDay,
+        word,
+        pron,
+        meaning,
+        example,
+        examplePron,
+        exampleKo,
+        mastered: false
+      };
+
+      vocabularyDB[lvl][lang].push(newObj);
+      await saveWordToCloud(newObj);
+
+      e.target.reset();
+      closeAddWordModal();
+
+      if (lvl === currentLevel && lang === currentLang) {
+        populateDayFilter();
+        renderWordList();
+      } else {
+        switchLevel(lvl);
+        switchLanguage(lang);
+      }
+
+      showToast(`'${word}' 단어가 ${levelMeta[lvl].label} ${langMeta[lang].name} 단어장에 추가되었습니다!`);
+    }
+
+    // =========================================================================
+    // 8. QUIZ ENGINE
+    // =========================================================================
+    let quizQuestions = [];
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizWrongItems = [];
+    let quizAnswered = false;
+
+    function resetQuizToSetup() {
+      document.getElementById('quiz-setup').classList.remove('hidden');
+      document.getElementById('quiz-active').classList.add('hidden');
+      document.getElementById('quiz-result').classList.add('hidden');
+      const title = document.getElementById('quiz-lang-title');
+      if (title) {
+        title.textContent = `${langMeta[currentLang].flag} ${langMeta[currentLang].name} ${levelMeta[currentLevel].label} 단어 시험`;
+      }
+    }
+
+    function startQuiz() {
+      const scope = document.getElementById('quiz-scope').value;
+      const type = document.querySelector('input[name="quiz-type"]:checked').value;
+      const requestedCount = parseInt(document.getElementById('quiz-count').value, 10);
+
+      const allWords = vocabularyDB[currentLevel][currentLang];
+      let pool = scope === 'unmastered' ? allWords.filter(w => !w.mastered) : [...allWords];
+
+      if (pool.length < 4) {
+        showToast('시험을 진행하려면 최소 4개 이상의 단어가 필요합니다. 전체 범위로 선택해 주세요.');
+        return;
+      }
+
+      // Shuffle pool
+      pool.sort(() => Math.random() - 0.5);
+      const selected = pool.slice(0, Math.min(requestedCount, pool.length));
+
+      quizQuestions = selected.map(target => {
+        const distractors = allWords
+          .filter(w => w.id !== target.id)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
+        const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
+        return {
+          target,
+          type,
+          choices,
+          correctIndex: choices.findIndex(c => c.id === target.id)
+        };
+      });
+
+      quizIndex = 0;
+      quizScore = 0;
+      quizWrongItems = [];
+
+      document.getElementById('quiz-setup').classList.add('hidden');
+      document.getElementById('quiz-result').classList.add('hidden');
+      document.getElementById('quiz-active').classList.remove('hidden');
+
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      quizAnswered = false;
+      const q = quizQuestions[quizIndex];
+      const total = quizQuestions.length;
+
+      document.getElementById('quiz-progress-text').textContent = `문제 ${quizIndex + 1} / ${total}`;
+      document.getElementById('quiz-score-live').textContent = `맞힌 개수: ${quizScore}개`;
+      document.getElementById('quiz-progress-bar').style.width = `${Math.round(((quizIndex + 1) / total) * 100)}%`;
+
+      const audioBtn = document.getElementById('quiz-audio-btn');
+      if (q.type === 'word-to-meaning') {
+        document.getElementById('quiz-question-hint').textContent = '다음 단어의 알맞은 뜻은?';
+        document.getElementById('quiz-question-text').textContent = q.target.word;
+        document.getElementById('quiz-question-sub').textContent = q.target.pron;
+        audioBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('quiz-question-hint').textContent = '다음 뜻에 해당하는 단어는?';
+        document.getElementById('quiz-question-text').textContent = q.target.meaning;
+        document.getElementById('quiz-question-sub').textContent = `${langMeta[currentLang].name} (${levelMeta[currentLevel].label})`;
+        audioBtn.classList.add('hidden');
+      }
+
+      const optionsContainer = document.getElementById('quiz-options');
+      optionsContainer.innerHTML = q.choices.map((choice, idx) => {
+        const label = q.type === 'word-to-meaning' ? choice.meaning : `${choice.word} (${choice.pron})`;
+        return `
+          <button type="button" onclick="selectQuizAnswer(${idx})" class="quiz-option-btn w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 font-semibold text-sm sm:text-base text-slate-800 transition flex items-center gap-3">
+            <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span>${label}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('quiz-feedback').classList.add('hidden');
+    }
+
+    function speakQuizWord() {
+      const q = quizQuestions[quizIndex];
+      if (q) speakText(q.target.word, currentLang);
+    }
+
+    function selectQuizAnswer(selectedIndex) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const q = quizQuestions[quizIndex];
+      const buttons = document.querySelectorAll('.quiz-option-btn');
+      const feedback = document.getElementById('quiz-feedback');
+      const feedbackMsg = document.getElementById('quiz-feedback-msg');
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.correctIndex) {
+          btn.className = 'quiz-option-btn w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-bold text-sm sm:text-base text-emerald-900 flex items-center gap-3';
+        } else if (idx === selectedIndex) {
+          btn.className = 'quiz-option-btn w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 font-bold text-sm sm:text-base text-rose-900 flex items-center gap-3';
+        }
+      });
+
+      feedback.classList.remove('hidden');
+      if (selectedIndex === q.correctIndex) {
+        quizScore++;
+        document.getElementById('quiz-score-live').textContent = `맞힌 개수: ${quizScore}개`;
+        feedback.className = 'p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm font-semibold bg-emerald-100/80 text-emerald-900';
+        feedbackMsg.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i>정답입니다! (${q.target.word} = ${q.target.meaning})`;
+      } else {
+        quizWrongItems.push(q.target);
+        feedback.className = 'p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm font-semibold bg-rose-100/80 text-rose-900';
+        feedbackMsg.innerHTML = `<i class="fa-solid fa-circle-xmark text-rose-600 mr-1.5"></i>아쉽네요! 정답: ${q.target.word} (${q.target.meaning})`;
+      }
+    }
+
+    function nextQuizQuestion() {
+      quizIndex++;
+      if (quizIndex < quizQuestions.length) {
+        renderQuizQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function finishQuiz() {
+      document.getElementById('quiz-active').classList.add('hidden');
+      document.getElementById('quiz-result').classList.remove('hidden');
+
+      const total = quizQuestions.length;
+      const finalScore = Math.round((quizScore / total) * 100);
+      document.getElementById('quiz-result-summary').textContent = `${total}문제 중 ${quizScore}문제를 맞혔습니다.`;
+      document.getElementById('quiz-final-score').textContent = `${finalScore}점`;
+
+      const wrongSection = document.getElementById('quiz-wrong-section');
+      const wrongList = document.getElementById('quiz-wrong-list');
+
+      if (quizWrongItems.length > 0) {
+        wrongSection.classList.remove('hidden');
+        wrongList.innerHTML = quizWrongItems.map(item => `
+          <li class="p-2.5 rounded-xl bg-white border border-rose-200/70 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-slate-900">${item.word}</span>
+              <span class="text-xs text-slate-500 ml-1">${item.pron}</span>
+            </div>
+            <span class="font-semibold text-rose-700">${item.meaning}</span>
+          </li>
+        `).join('');
+      } else {
+        wrongSection.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 10. STUDY DATA SAVE (SINGLE FILE OVERWRITE) & HISTORY RESET
+    // =========================================================================
+    let singleBackupFileHandle = null;
+
+    async function exportStudyData() {
+      try {
+        const backupPayload = {
+          app: 'Daily Lingo 30',
+          updatedAt: new Date().toISOString(),
+          accumulatedBatchIndex,
+          vocabularyDB
+        };
+
+        const jsonStr = JSON.stringify(backupPayload, null, 2);
+        const fixedFileName = 'daily-lingo-backup.json';
+        let overwrittenDirectly = false;
+
+        // 1. Use File System Access API to overwrite the exact same file when supported
+        if (typeof window.showSaveFilePicker === 'function') {
+          try {
+            if (!singleBackupFileHandle) {
+              singleBackupFileHandle = await window.showSaveFilePicker({
+                suggestedName: fixedFileName,
+                types: [{
+                  description: 'Daily Lingo Backup JSON',
+                  accept: { 'application/json': ['.json'] }
+                }]
+              });
+            }
+            const writable = await singleBackupFileHandle.createWritable();
+            await writable.write(jsonStr);
+            await writable.close();
+            overwrittenDirectly = true;
+          } catch (pickerErr) {
+            if (pickerErr && pickerErr.name === 'AbortError') {
+              return; // User cancelled the file picker
+            }
+            // Reset handle and fall back to standard single-filename download
+            singleBackupFileHandle = null;
+          }
+        }
+
+        // 2. Fallback for mobile browsers / restricted iframes: fixed single filename
+        if (!overwrittenDirectly) {
+          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = fixedFileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }
+
+        if (currentUser && db) {
+          updateSyncBadge('saving', '클라우드 및 파일 저장 중...');
+          for (const lvl of ['beginner', 'intermediate', 'advanced']) {
+            for (const lang of ['en', 'ja', 'zh']) {
+              for (const item of vocabularyDB[lvl][lang]) {
+                await saveWordToCloud(item);
+              }
+            }
+          }
+          await saveBatchProgressInCloud(accumulatedBatchIndex);
+          updateSyncBadge('synced', '클라우드 동기화됨');
+        }
+
+        showToast(
+          overwrittenDirectly
+            ? `기존 '${singleBackupFileHandle.name}' 파일에 덮어쓰기 저장되었습니다.`
+            : `'${fixedFileName}' 단일 파일로 저장되었습니다.`
+        );
+      } catch (err) {
+        console.error('Export failed:', err);
+        showToast('학습 데이터 저장 중 오류가 발생했습니다.');
+      }
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-history-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-history-modal').classList.add('hidden');
+    }
+
+    async function executeResetHistory(scope) {
+      closeResetModal();
+
+      if (scope === 'mastery') {
+        ['beginner', 'intermediate', 'advanced'].forEach(lvl => {
+          ['en', 'ja', 'zh'].forEach(lang => {
+            vocabularyDB[lvl][lang].forEach(item => {
+              item.mastered = false;
+            });
+          });
+        });
+
+        renderWordList();
+        if (currentMode === 'quiz') resetQuizToSetup();
+
+        if (currentUser && db) {
+          updateSyncBadge('saving', '암기 기록 초기화 중...');
+          for (const lvl of ['beginner', 'intermediate', 'advanced']) {
+            for (const lang of ['en', 'ja', 'zh']) {
+              for (const item of vocabularyDB[lvl][lang]) {
+                await updateMasteryInCloud(item.id, false);
+              }
+            }
+          }
+          updateSyncBadge('synced', '클라우드 동기화됨');
+        }
+
+        showToast('모든 단어의 암기 완료 체크가 미암기 상태로 초기화되었습니다.');
+      } else if (scope === 'all') {
+        ['beginner', 'intermediate', 'advanced'].forEach(lvl => {
+          ['en', 'ja', 'zh'].forEach(lang => {
+            vocabularyDB[lvl][lang] = defaultSeedWords[lvl][lang].map(item => ({ ...item, mastered: false }));
+          });
+        });
+
+        accumulatedBatchIndex = {
+          beginner: 0,
+          intermediate: 0,
+          advanced: 0
+        };
+
+        document.getElementById('filter-day').value = 'all';
+        document.getElementById('filter-status').value = 'all';
+        document.getElementById('search-word-input').value = '';
+
+        populateDayFilter();
+        renderWordList();
+        updateAccumulateButtonUI();
+        if (currentMode === 'quiz') resetQuizToSetup();
+
+        if (currentUser && db) {
+          updateSyncBadge('saving', '전체 데이터 초기화 중...');
+          const userId = currentUser.uid;
+          const vocabColRef = collection(db, 'artifacts', appId, 'users', userId, 'vocabulary');
+          const existingSnap = await getDocs(vocabColRef);
+          for (const d of existingSnap.docs) {
+            await deleteDoc(d.ref);
+          }
+          for (const lvl of ['beginner', 'intermediate', 'advanced']) {
+            for (const lang of ['en', 'ja', 'zh']) {
+              for (const item of vocabularyDB[lvl][lang]) {
+                await saveWordToCloud(item);
+              }
+            }
+          }
+          await saveBatchProgressInCloud(accumulatedBatchIndex);
+          updateSyncBadge('synced', '클라우드 동기화됨');
+        }
+
+        showToast('전체 단어장과 학습 이력이 처음 Day 1 기본 상태로 초기화되었습니다.');
+      }
+    }
+
+    // Expose all handlers globally for inline HTML onclick/onchange/onsubmit
+    window.switchLevel = switchLevel;
+    window.switchLanguage = switchLanguage;
+    window.switchMode = switchMode;
+    window.renderWordList = renderWordList;
+    window.toggleMastery = toggleMastery;
+    window.accumulateNextDayBatch = accumulateNextDayBatch;
+    window.speakText = speakText;
+    window.speakQuizWord = speakQuizWord;
+    window.openDictionaryModal = openDictionaryModal;
+    window.closeDictionaryModal = closeDictionaryModal;
+    window.handleDictionarySearch = handleDictionarySearch;
+    window.searchInDictionary = searchInDictionary;
+    window.openAddWordModal = openAddWordModal;
+    window.closeAddWordModal = closeAddWordModal;
+    window.handleAddCustomWord = handleAddCustomWord;
+    window.resetQuizToSetup = resetQuizToSetup;
+    window.startQuiz = startQuiz;
+    window.selectQuizAnswer = selectQuizAnswer;
+    window.nextQuizQuestion = nextQuizQuestion;
+    window.exportStudyData = exportStudyData;
+    window.openResetModal = openResetModal;
+    window.closeResetModal = closeResetModal;
+    window.executeResetHistory = executeResetHistory;
+
+    // Initialize immediately (module scripts are deferred by default, DOM is ready)
+    switchLevel('beginner');
+    switchLanguage('en');
+    initCloudSync();
+  </script>
+</body>
+</html>
